@@ -1,0 +1,701 @@
+package com.example.ui.onboarding
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.astro.AngleType
+import com.example.astro.AstrocartographyEngine
+import com.example.astro.BirthChartCalculator
+import com.example.astro.PlanetType
+import com.example.data.model.UserProfile
+import com.example.data.remote.GeocodedLocation
+import com.example.data.remote.GeocodingService
+import com.example.ui.theme.*
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlin.math.sin
+
+@Composable
+fun OnboardingScreen(
+    userProfile: UserProfile?,
+    canDismiss: Boolean = false,
+    onDismiss: () -> Unit = {},
+    onCompleteOnboarding: (
+        displayName: String,
+        birthDate: String,
+        birthTime: String,
+        birthCity: String,
+        birthLat: Double,
+        birthLon: Double,
+        hdType: String,
+        hdAuthority: String,
+        hdProfile: String,
+        hdEnvironment: String
+    ) -> Unit
+) {
+    val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
+    var step by remember { mutableIntStateOf(0) }
+
+    BackHandler(enabled = step > 0 || canDismiss) {
+        if (step > 0) step-- else if (canDismiss) onDismiss()
+    }
+
+    var displayName by remember(userProfile) {
+        mutableStateOf(userProfile?.displayName?.takeIf { it.isNotBlank() } ?: "Cosmic Explorer")
+    }
+    var birthDate by remember(userProfile) {
+        mutableStateOf(userProfile?.birthDate?.takeIf { it.isNotBlank() } ?: "1995-06-21")
+    }
+    var birthTime by remember(userProfile) {
+        mutableStateOf(userProfile?.birthTime?.takeIf { it.isNotBlank() } ?: "14:30")
+    }
+    var birthCity by remember(userProfile) {
+        mutableStateOf(userProfile?.birthCity?.takeIf { it.isNotBlank() } ?: "New York, USA")
+    }
+
+    var geocodedLocation by remember(birthCity) {
+        mutableStateOf(GeocodingService.getCachedLocationOrNull(birthCity))
+    }
+    var isGeocoding by remember { mutableStateOf(false) }
+
+    LaunchedEffect(birthCity) {
+        val query = birthCity.trim()
+        if (query.length < 2) {
+            isGeocoding = false
+            return@LaunchedEffect
+        }
+        isGeocoding = true
+        delay(450L)
+        val resolved = GeocodingService.geocode(query, context = context)
+        if (birthCity.trim() == query) {
+            geocodedLocation = resolved
+            isGeocoding = false
+        }
+    }
+
+    val autoCoords by remember(birthCity, geocodedLocation) {
+        derivedStateOf {
+            geocodedLocation?.let { Pair(it.latitude, it.longitude) }
+                ?: BirthChartCalculator.resolveCoordinates(birthCity)
+        }
+    }
+    val hdResult by remember(birthDate, birthTime, birthCity, autoCoords) {
+        derivedStateOf {
+            BirthChartCalculator.calculateHumanDesign(
+                birthDate = birthDate,
+                birthTime = birthTime,
+                birthCity = birthCity,
+                birthLat = autoCoords.first,
+                birthLon = autoCoords.second
+            )
+        }
+    }
+
+    var demoVisiblePlanets by remember {
+        mutableStateOf(setOf(PlanetType.SUN, PlanetType.VENUS, PlanetType.JUPITER, PlanetType.MARS))
+    }
+
+    Surface(
+        color = CosmicDarkBackground,
+        modifier = Modifier
+            .fillMaxSize()
+            .testTag("onboarding_screen")
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(CosmicDarkBackground, Color(0xFF151238), CosmicDarkSurface)
+                    )
+                )
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .padding(20.dp)
+        ) {
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.SpaceBetween
+            ) {
+                // Top Progress & Header
+                Column {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "G TRIPPIN' WALKTHROUGH",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = GoldLight
+                        )
+                        if (canDismiss) {
+                            TextButton(
+                                onClick = onDismiss,
+                                modifier = Modifier.testTag("onboarding_close_button")
+                            ) {
+                                Text("Close", color = TextMuted)
+                            }
+                        } else {
+                            Text(
+                                text = "Step ${step + 1} of 4",
+                                color = GoldPrimary,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        (0..3).forEach { idx ->
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(5.dp)
+                                    .clip(RoundedCornerShape(3.dp))
+                                    .background(if (idx <= step) GoldPrimary else CosmicBorder)
+                            )
+                        }
+                    }
+                }
+
+                // Animated Center Content
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .padding(vertical = 16.dp)
+                        .verticalScroll(rememberScrollState())
+                ) {
+                    AnimatedContent(
+                        targetState = step,
+                        transitionSpec = { fadeIn(tween(260)) togetherWith fadeOut(tween(200)) },
+                        label = "onboarding_step"
+                    ) { currentStep ->
+                        when (currentStep) {
+                            0 -> OnboardingStepOnePrimer()
+                            1 -> OnboardingStepTwoCalibration(
+                                displayName = displayName,
+                                onNameChange = { displayName = it },
+                                birthDate = birthDate,
+                                onDateChange = { birthDate = it },
+                                birthTime = birthTime,
+                                onTimeChange = { birthTime = it },
+                                birthCity = birthCity,
+                                onCityChange = { birthCity = it },
+                                coords = autoCoords,
+                                geocodedLocation = geocodedLocation,
+                                isGeocoding = isGeocoding
+                            )
+                            2 -> OnboardingStepThreeSandbox(
+                                demoVisiblePlanets = demoVisiblePlanets,
+                                onTogglePlanet = { planet ->
+                                    demoVisiblePlanets = if (planet in demoVisiblePlanets) {
+                                        demoVisiblePlanets - planet
+                                    } else {
+                                        demoVisiblePlanets + planet
+                                    }
+                                }
+                            )
+                            else -> OnboardingStepFourHumanDesign(
+                                birthCity = birthCity,
+                                coords = autoCoords,
+                                hdType = hdResult.type,
+                                hdAuthority = hdResult.authority,
+                                hdProfile = hdResult.profile,
+                                hdEnvironment = hdResult.environment,
+                                brunchBreakdown = hdResult.brunchBreakdown
+                            )
+                        }
+                    }
+                }
+
+                // Bottom Stepper Buttons
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (step > 0) {
+                        OutlinedButton(
+                            onClick = { step-- },
+                            border = BorderStroke(1.dp, CosmicBorder),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = TextWhite),
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .weight(0.9f)
+                                .defaultMinSize(minHeight = 48.dp)
+                                .testTag("onboarding_back_button")
+                        ) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Back", fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+
+                    Button(
+                        onClick = {
+                            if (step < 3) {
+                                step++
+                            } else {
+                                val finalName = displayName.trim().ifBlank { "Cosmic Traveler" }
+                                val finalDate = birthDate.trim().ifBlank { "1995-06-21" }
+                                val finalTime = birthTime.trim().ifBlank { "14:30" }
+                                val finalCity = birthCity.trim().ifBlank { "New York, USA" }
+                                coroutineScope.launch {
+                                    val resolved = GeocodingService.geocode(finalCity, context = context)
+                                    val hd = BirthChartCalculator.calculateHumanDesign(
+                                        birthDate = finalDate,
+                                        birthTime = finalTime,
+                                        birthCity = finalCity,
+                                        birthLat = resolved.latitude,
+                                        birthLon = resolved.longitude
+                                    )
+                                    onCompleteOnboarding(
+                                        finalName,
+                                        finalDate,
+                                        finalTime,
+                                        finalCity,
+                                        resolved.latitude,
+                                        resolved.longitude,
+                                        hd.type,
+                                        hd.authority,
+                                        hd.profile,
+                                        hd.environment
+                                    )
+                                }
+                            }
+                        },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = GoldPrimary,
+                            contentColor = CosmicDarkBackground
+                        ),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .weight(1.4f)
+                            .defaultMinSize(minHeight = 50.dp)
+                            .testTag(if (step < 3) "onboarding_next_button" else "onboarding_finish_button")
+                    ) {
+                        Text(
+                            text = if (step < 3) "Next Step" else "Launch My Cosmic Map",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 15.sp
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Icon(
+                            imageVector = if (step < 3) Icons.AutoMirrored.Filled.ArrowForward else Icons.Filled.AutoAwesome,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun OnboardingStepOnePrimer() {
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Text(
+            text = "Astrocartography, Explained Over Brunch",
+            style = MaterialTheme.typography.headlineLarge,
+            color = GoldLight
+        )
+        Text(
+            text = "Ever land in a random city and immediately feel like the main character—or weirdly exhausted for no reason? That's your planetary lines talking.",
+            color = TextWhite,
+            fontSize = 14.sp,
+            lineHeight = 21.sp
+        )
+
+        val angleCards = listOf(
+            Triple("MC • Midheaven", "Your Career Spotlight", "Where bosses remember your name, creative launches pop off, and promotions find you.") to GoldPrimary,
+            Triple("IC • Imum Coeli", "Your Cozy Sanctuary", "Where apartments feel like warm linen, nervous systems exhale, and Sunday resets hit deepest.") to AzureMercury,
+            Triple("AC • Ascendant", "Your Glow-Up Filter", "How people read your aura the second you walk into the cafe—instant confidence boost.") to EmeraldEarth,
+            Triple("DC • Descendant", "Your Magnetism Axis", "Where soulmates, besties, and iconic creative collabs practically trip over your table.") to RoseVenus
+        )
+
+        angleCards.forEach { (info, accent) ->
+            Card(
+                colors = CardDefaults.cardColors(containerColor = CosmicDarkSurface),
+                border = BorderStroke(1.dp, accent.copy(alpha = 0.45f)),
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(12.dp)
+                            .clip(CircleShape)
+                            .background(accent)
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column {
+                        Text("${info.first} — ${info.second}", color = accent, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Text(info.third, color = Color(0xFFE2E8F0), fontSize = 12.sp, lineHeight = 17.sp)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun OnboardingStepTwoCalibration(
+    displayName: String,
+    onNameChange: (String) -> Unit,
+    birthDate: String,
+    onDateChange: (String) -> Unit,
+    birthTime: String,
+    onTimeChange: (String) -> Unit,
+    birthCity: String,
+    onCityChange: (String) -> Unit,
+    coords: Pair<Double, Double>,
+    geocodedLocation: GeocodedLocation? = null,
+    isGeocoding: Boolean = false
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(
+            text = "Calibrate Your Origin Coordinates",
+            style = MaterialTheme.typography.headlineLarge,
+            color = GoldLight
+        )
+        Text(
+            text = "Drop your birth date, exact time, and birthplace. We automatically geocode your exact latitude, longitude, and planetary lines.",
+            color = TextMuted,
+            fontSize = 13.sp,
+            lineHeight = 19.sp
+        )
+
+        OutlinedTextField(
+            value = displayName,
+            onValueChange = onNameChange,
+            label = { Text("Your Name") },
+            singleLine = true,
+            colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = GoldPrimary, unfocusedBorderColor = CosmicBorder),
+            modifier = Modifier.fillMaxWidth().testTag("onboarding_name_input")
+        )
+
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            OutlinedTextField(
+                value = birthDate,
+                onValueChange = onDateChange,
+                label = { Text("Birth Date (YYYY-MM-DD)") },
+                singleLine = true,
+                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = GoldPrimary, unfocusedBorderColor = CosmicBorder),
+                modifier = Modifier.weight(1.15f).testTag("onboarding_date_input")
+            )
+            OutlinedTextField(
+                value = birthTime,
+                onValueChange = onTimeChange,
+                label = { Text("Time (HH:MM)") },
+                singleLine = true,
+                colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = GoldPrimary, unfocusedBorderColor = CosmicBorder),
+                modifier = Modifier.weight(0.85f).testTag("onboarding_time_input")
+            )
+        }
+
+        OutlinedTextField(
+            value = birthCity,
+            onValueChange = onCityChange,
+            label = { Text("Birth City, State & Country") },
+            leadingIcon = { Icon(Icons.Filled.LocationCity, contentDescription = null, tint = GoldPrimary) },
+            singleLine = true,
+            colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = GoldPrimary, unfocusedBorderColor = CosmicBorder),
+            modifier = Modifier.fillMaxWidth().testTag("onboarding_city_input")
+        )
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            listOf("New York, USA", "Los Angeles, USA", "London, UK", "Tokyo, Japan", "Paris, France").forEach { city ->
+                FilterChip(
+                    selected = birthCity.equals(city, ignoreCase = true),
+                    onClick = { onCityChange(city) },
+                    label = { Text(city.substringBefore(","), fontSize = 12.sp) }
+                )
+            }
+        }
+
+        Card(
+            colors = CardDefaults.cardColors(containerColor = GoldPrimary.copy(alpha = 0.14f)),
+            border = BorderStroke(1.dp, GoldPrimary.copy(alpha = 0.5f)),
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                modifier = Modifier.padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                if (isGeocoding) {
+                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = GoldPrimary)
+                } else {
+                    Icon(Icons.Filled.MyLocation, contentDescription = null, tint = GoldPrimary)
+                }
+                Spacer(modifier = Modifier.width(10.dp))
+                Column {
+                    Text(
+                        text = if (isGeocoding) "GEOCODING LOCATION..." else "GEOCODED COORDINATES",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = GoldLight
+                    )
+                    Text(
+                        text = "${"%.4f".format(coords.first)}° Lat, ${"%.4f".format(coords.second)}° Lon",
+                        color = TextWhite,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    geocodedLocation?.let { loc ->
+                        Text(
+                            text = "${loc.shortLabel} • ${loc.source.label}",
+                            color = TextMuted,
+                            fontSize = 11.sp
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun OnboardingStepThreeSandbox(
+    demoVisiblePlanets: Set<PlanetType>,
+    onTogglePlanet: (PlanetType) -> Unit
+) {
+    val demoPlanets = listOf(PlanetType.SUN, PlanetType.VENUS, PlanetType.JUPITER, PlanetType.MARS)
+    val demoLines = remember { AstrocartographyEngine.calculateAllLines(42.0) }
+
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(
+            text = "De-Clutter Your Cosmic Map",
+            style = MaterialTheme.typography.headlineLarge,
+            color = GoldLight
+        )
+        Text(
+            text = "40 planetary lines at once can look like cosmic spaghetti. Tap the planet chips below to toggle lines on or off anytime.",
+            color = TextMuted,
+            fontSize = 13.sp,
+            lineHeight = 19.sp
+        )
+
+        Card(
+            colors = CardDefaults.cardColors(containerColor = CosmicDarkSurface),
+            border = BorderStroke(1.dp, MysticViolet.copy(alpha = 0.5f)),
+            shape = RoundedCornerShape(16.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(modifier = Modifier.padding(14.dp)) {
+                Text(
+                    text = "INTERACTIVE SANDBOX (${demoVisiblePlanets.size}/4 ACTIVE)",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = GoldLight
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+
+                Canvas(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(170.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(CosmicDarkBackground)
+                ) {
+                    val w = size.width
+                    val h = size.height
+                    drawLine(CosmicBorder.copy(alpha = 0.4f), Offset(0f, h / 2f), Offset(w, h / 2f), 1.dp.toPx())
+                    drawLine(CosmicBorder.copy(alpha = 0.4f), Offset(w / 2f, 0f), Offset(w / 2f, h), 1.dp.toPx())
+
+                    demoLines.filter { it.planet in demoVisiblePlanets }.forEach { line ->
+                        val color = Color(line.planet.colorHex).copy(alpha = 0.88f)
+                        when (line.angle) {
+                            AngleType.MC, AngleType.IC -> {
+                                val x = ((line.longitudeAtEquator + 180.0) / 360.0).toFloat() * w
+                                drawLine(color, Offset(x, 0f), Offset(x, h), strokeWidth = 2.5.dp.toPx(), cap = StrokeCap.Round)
+                            }
+                            AngleType.AC, AngleType.DC -> {
+                                val path = Path()
+                                var first = true
+                                for (latDeg in -75..75 step 10) {
+                                    val lat = latDeg.toDouble()
+                                    val lon = if (line.angle == AngleType.AC) {
+                                        AstrocartographyEngine.normalizeLongitude(line.longitudeAtEquator + 35.0 * sin(Math.toRadians(lat)))
+                                    } else {
+                                        AstrocartographyEngine.normalizeLongitude(line.longitudeAtEquator - 35.0 * sin(Math.toRadians(lat)))
+                                    }
+                                    val cx = ((lon + 180.0) / 360.0).toFloat() * w
+                                    val cy = ((90.0 - lat) / 180.0).toFloat() * h
+                                    if (first) {
+                                        path.moveTo(cx, cy)
+                                        first = false
+                                    } else {
+                                        path.lineTo(cx, cy)
+                                    }
+                                }
+                                drawPath(path, color = color, style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round))
+                            }
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    demoPlanets.forEach { planet ->
+                        val active = planet in demoVisiblePlanets
+                        FilterChip(
+                            selected = active,
+                            onClick = { onTogglePlanet(planet) },
+                            label = { Text("${planet.symbol} ${planet.displayName}") },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = Color(planet.colorHex),
+                                selectedLabelColor = Color.Black
+                            ),
+                            modifier = Modifier.testTag("onboarding_toggle_${planet.name.lowercase()}")
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun OnboardingStepFourHumanDesign(
+    birthCity: String,
+    coords: Pair<Double, Double>,
+    hdType: String,
+    hdAuthority: String,
+    hdProfile: String,
+    hdEnvironment: String,
+    brunchBreakdown: String
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Text(
+            text = "Your Human Design Cheat Sheet",
+            style = MaterialTheme.typography.headlineLarge,
+            color = GoldLight
+        )
+        Text(
+            text = "Using your birth details in $birthCity (${"%.2f".format(coords.first)}°, ${"%.2f".format(coords.second)}°), we automatically unlocked your energetic blueprint:",
+            color = TextMuted,
+            fontSize = 13.sp,
+            lineHeight = 19.sp
+        )
+
+        Card(
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1B4B)),
+            border = BorderStroke(1.dp, MysticViolet.copy(alpha = 0.7f)),
+            shape = RoundedCornerShape(16.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Surface(
+                        color = CosmicDarkSurface,
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Column(modifier = Modifier.padding(10.dp)) {
+                            Text("ENERGY TYPE", style = MaterialTheme.typography.labelSmall, color = TextMuted)
+                            Text(hdType, color = GoldPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                    Surface(
+                        color = CosmicDarkSurface,
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Column(modifier = Modifier.padding(10.dp)) {
+                            Text("AUTHORITY", style = MaterialTheme.typography.labelSmall, color = TextMuted)
+                            Text(hdAuthority, color = MysticViolet, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Surface(
+                        color = CosmicDarkSurface,
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Column(modifier = Modifier.padding(10.dp)) {
+                            Text("PROFILE", style = MaterialTheme.typography.labelSmall, color = TextMuted)
+                            Text(hdProfile, color = EmeraldEarth, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                    Surface(
+                        color = CosmicDarkSurface,
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Column(modifier = Modifier.padding(10.dp)) {
+                            Text("IDEAL SETTING", style = MaterialTheme.typography.labelSmall, color = TextMuted)
+                            Text(hdEnvironment, color = AzureMercury, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+
+                HorizontalDivider(color = CosmicBorder)
+
+                Text(
+                    text = brunchBreakdown,
+                    color = TextWhite,
+                    fontSize = 13.sp,
+                    lineHeight = 20.sp,
+                    textAlign = TextAlign.Start
+                )
+            }
+        }
+    }
+}

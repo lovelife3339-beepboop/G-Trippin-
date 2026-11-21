@@ -1,0 +1,203 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.displayName is string && data.displayName.size() > 0 && data.displayName.size() <= 100 &&
+             data.email is string && data.email.size() <= 150 &&
+             (!('birthDate' in data) || data.birthDate == null || (data.birthDate is string && data.birthDate.size() <= 20)) &&
+             (!('birthTime' in data) || data.birthTime == null || (data.birthTime is string && data.birthTime.size() <= 10)) &&
+             (!('birthCity' in data) || data.birthCity == null || (data.birthCity is string && data.birthCity.size() <= 100)) &&
+             (!('birthLatitude' in data) || data.birthLatitude == null || data.birthLatitude is number) &&
+             (!('birthLongitude' in data) || data.birthLongitude == null || data.birthLongitude is number) &&
+             (!('humanDesignType' in data) || data.humanDesignType == null || (data.humanDesignType is string && data.humanDesignType.size() <= 50)) &&
+             (!('humanDesignAuthority' in data) || data.humanDesignAuthority == null || (data.humanDesignAuthority is string && data.humanDesignAuthority.size() <= 50)) &&
+             (!('humanDesignProfile' in data) || data.humanDesignProfile == null || (data.humanDesignProfile is string && data.humanDesignProfile.size() <= 20)) &&
+             (!('humanDesignEnvironment' in data) || data.humanDesignEnvironment == null || (data.humanDesignEnvironment is string && data.humanDesignEnvironment.size() <= 50)) &&
+             (!('onboardingCompleted' in data) || data.onboardingCompleted == null || data.onboardingCompleted is bool) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidUserList(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.name is string && data.name.size() > 0 && data.name.size() <= 100 &&
+             (!('description' in data) || data.description == null || (data.description is string && data.description.size() <= 500)) &&
+             (!('colorTag' in data) || data.colorTag == null || (data.colorTag is string && data.colorTag.size() <= 30)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidLocationInquiry(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.locationName is string && data.locationName.size() > 0 && data.locationName.size() <= 150 &&
+             data.latitude is number && data.latitude >= -90.0 && data.latitude <= 90.0 &&
+             data.longitude is number && data.longitude >= -180.0 && data.longitude <= 180.0 &&
+             (!('listIds' in data) || data.listIds == null || (data.listIds is list && data.listIds.size() <= 20 && (data.listIds.size() == 0 || data.listIds[0] is string))) &&
+             data.topLine is string && data.topLine.size() > 0 && data.topLine.size() <= 120 &&
+             data.summary is string && data.summary.size() <= 2000 &&
+             data.resonanceScore is int && data.resonanceScore >= 0 && data.resonanceScore <= 100 &&
+             (!('category' in data) || data.category == null || (data.category is string && data.category.size() <= 50)) &&
+             (!('humanDesignInsights' in data) || data.humanDesignInsights == null || (data.humanDesignInsights is string && data.humanDesignInsights.size() <= 2000)) &&
+             (!('humanDesignScore' in data) || data.humanDesignScore == null || (data.humanDesignScore is int && data.humanDesignScore >= 0 && data.humanDesignScore <= 100)) &&
+             (!('userNotes' in data) || data.userNotes == null || (data.userNotes is string && data.userNotes.size() <= 2000)) &&
+             (!('vibeChecks' in data) || data.vibeChecks == null || (data.vibeChecks is list && data.vibeChecks.size() <= 30 && (data.vibeChecks.size() == 0 || (data.vibeChecks[0] is string && data.vibeChecks[0].size() <= 400)))) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAppFeedbackReview(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.userName is string && data.userName.size() > 0 && data.userName.size() <= 100 &&
+             data.rating is int && data.rating >= 1 && data.rating <= 5 &&
+             data.feedbackText is string && data.feedbackText.size() > 0 && data.feedbackText.size() <= 1500 &&
+             (!('favoriteLocation' in data) || data.favoriteLocation == null || (data.favoriteLocation is string && data.favoriteLocation.size() <= 150)) &&
+             data.websiteAttribution is string && data.websiteAttribution.size() <= 100 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    // 1. User Profiles
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == userId &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'email', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'birthDate', 'birthTime', 'birthCity', 'birthLatitude', 'birthLongitude', 'humanDesignType', 'humanDesignAuthority', 'humanDesignProfile', 'humanDesignEnvironment', 'onboardingCompleted', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isOwner(userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'birthDate', 'birthTime', 'birthCity', 'birthLatitude', 'birthLongitude', 'humanDesignType', 'humanDesignAuthority', 'humanDesignProfile', 'humanDesignEnvironment', 'onboardingCompleted', 'updatedAt']);
+
+      allow delete: if isOwner(userId);
+
+      // 2. Custom Lists Subcollection
+      match /lists/{listId} {
+        allow get, list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(listId) &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll(['userId', 'name', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'name', 'description', 'colorTag', 'createdAt', 'updatedAt']) &&
+                         isValidUserList(incoming());
+
+        allow update: if isOwner(userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidUserList(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'description', 'colorTag', 'updatedAt']);
+
+        allow delete: if isOwner(userId);
+      }
+
+      // 3. Saved Location Inquiries Subcollection
+      match /inquiries/{inquiryId} {
+        allow get, list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(inquiryId) &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll(['userId', 'locationName', 'latitude', 'longitude', 'topLine', 'summary', 'resonanceScore', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'locationName', 'latitude', 'longitude', 'listIds', 'topLine', 'summary', 'resonanceScore', 'category', 'humanDesignInsights', 'humanDesignScore', 'userNotes', 'vibeChecks', 'createdAt', 'updatedAt']) &&
+                         isValidLocationInquiry(incoming());
+
+        allow update: if isOwner(userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidLocationInquiry(incoming()) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['locationName', 'latitude', 'longitude', 'listIds', 'topLine', 'summary', 'resonanceScore', 'category', 'humanDesignInsights', 'humanDesignScore', 'userNotes', 'vibeChecks', 'updatedAt']);
+
+        allow delete: if isOwner(userId);
+      }
+
+      // 4. Saved Travel Friends Subcollection
+      match /friends/{friendId} {
+        allow get, list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(friendId) &&
+                         incoming().userId == userId &&
+                         incoming().keys().hasAll(['userId', 'name', 'birthDate', 'birthTime', 'birthCity', 'birthLatitude', 'birthLongitude', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'name', 'birthDate', 'birthTime', 'birthCity', 'birthLatitude', 'birthLongitude', 'humanDesignType', 'sunSign', 'risingSign', 'createdAt', 'updatedAt']) &&
+                         incoming().name is string && incoming().name.size() > 0 && incoming().name.size() <= 100 &&
+                         incoming().birthDate is string && incoming().birthDate.size() > 0 && incoming().birthDate.size() <= 20 &&
+                         incoming().birthTime is string && incoming().birthTime.size() > 0 && incoming().birthTime.size() <= 10 &&
+                         incoming().birthCity is string && incoming().birthCity.size() > 0 && incoming().birthCity.size() <= 100 &&
+                         incoming().birthLatitude is number && incoming().birthLatitude >= -90.0 && incoming().birthLatitude <= 90.0 &&
+                         incoming().birthLongitude is number && incoming().birthLongitude >= -180.0 && incoming().birthLongitude <= 180.0 &&
+                         (!('humanDesignType' in incoming()) || incoming().humanDesignType == null || (incoming().humanDesignType is string && incoming().humanDesignType.size() <= 50)) &&
+                         (!('sunSign' in incoming()) || incoming().sunSign == null || (incoming().sunSign is string && incoming().sunSign.size() <= 30)) &&
+                         (!('risingSign' in incoming()) || incoming().risingSign == null || (incoming().risingSign is string && incoming().risingSign.size() <= 30)) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+
+        allow update: if isOwner(userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().name is string && incoming().name.size() > 0 && incoming().name.size() <= 100 &&
+                         incoming().birthDate is string && incoming().birthDate.size() > 0 && incoming().birthDate.size() <= 20 &&
+                         incoming().birthTime is string && incoming().birthTime.size() > 0 && incoming().birthTime.size() <= 10 &&
+                         incoming().birthCity is string && incoming().birthCity.size() > 0 && incoming().birthCity.size() <= 100 &&
+                         incoming().birthLatitude is number && incoming().birthLatitude >= -90.0 && incoming().birthLatitude <= 90.0 &&
+                         incoming().birthLongitude is number && incoming().birthLongitude >= -180.0 && incoming().birthLongitude <= 180.0 &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'birthDate', 'birthTime', 'birthCity', 'birthLatitude', 'birthLongitude', 'humanDesignType', 'sunSign', 'risingSign', 'updatedAt']);
+
+        allow delete: if isOwner(userId);
+      }
+    }
+
+    // 4. Public App Reviews & Community Feedback (viewable in Firebase Console)
+    match /reviews/{reviewId} {
+      allow get, list: if true;
+
+      allow create: if isSignedIn() &&
+                       isValidId(reviewId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'userName', 'rating', 'feedbackText', 'websiteAttribution', 'createdAt']) &&
+                       incoming().keys().hasOnly(['userId', 'userName', 'rating', 'feedbackText', 'favoriteLocation', 'websiteAttribution', 'createdAt']) &&
+                       isValidAppFeedbackReview(incoming());
+
+      allow update: if isOwner(existing().userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidAppFeedbackReview(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['rating', 'feedbackText', 'favoriteLocation']);
+
+      allow delete: if isOwner(existing().userId);
+    }
+  }
+}

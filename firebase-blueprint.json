@@ -1,0 +1,108 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User profile with optional astrological natal birth parameters and Human Design attributes",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Authenticated user's Google UID" },
+        "displayName": { "type": "string", "description": "User display name" },
+        "email": { "type": "string", "description": "User email address" },
+        "birthDate": { "type": "string", "description": "Birth date YYYY-MM-DD" },
+        "birthTime": { "type": "string", "description": "Birth time HH:MM" },
+        "birthCity": { "type": "string", "description": "Birth city name" },
+        "birthLatitude": { "type": "number", "description": "Birth latitude" },
+        "birthLongitude": { "type": "number", "description": "Birth longitude" },
+        "humanDesignType": { "type": "string", "description": "Energy Type: Generator, Manifesting Generator, Projector, Manifestor, Reflector" },
+        "humanDesignAuthority": { "type": "string", "description": "Authority: Emotional, Sacral, Splenic, Ego, Self-Projected, Environmental, Lunar" },
+        "humanDesignProfile": { "type": "string", "description": "Profile: e.g. 1/3, 2/4, 4/6, etc." },
+        "humanDesignEnvironment": { "type": "string", "description": "Ideal locational environment: Caves, Markets, Kitchens, Mountains, Valleys, Shores" },
+        "onboardingCompleted": { "type": "boolean", "description": "Whether interactive cosmic onboarding walkthrough is complete" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp of profile creation" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp of last profile update" }
+      },
+      "required": ["userId", "displayName", "email", "createdAt", "updatedAt"]
+    },
+    "UserList": {
+      "title": "UserList",
+      "description": "Custom user travel or relocation list (e.g., Dream Destinations, Relocation Options)",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner user UID" },
+        "name": { "type": "string", "description": "List name" },
+        "description": { "type": "string", "description": "List purpose and notes" },
+        "colorTag": { "type": "string", "description": "Color theme or tag" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["userId", "name", "createdAt", "updatedAt"]
+    },
+    "LocationInquiry": {
+      "title": "LocationInquiry",
+      "description": "Saved astrocartography & Human Design inquiry for a location",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner user UID" },
+        "locationName": { "type": "string", "description": "City or region name" },
+        "latitude": { "type": "number", "description": "Location latitude" },
+        "longitude": { "type": "number", "description": "Location longitude" },
+        "listIds": {
+          "type": "array",
+          "description": "IDs of user lists this location belongs to"
+        },
+        "topLine": { "type": "string", "description": "Primary dominant planetary line (e.g. Venus MC, Sun AC)" },
+        "summary": { "type": "string", "description": "Astrocartography reading summary" },
+        "resonanceScore": { "type": "integer", "description": "Resonance score between 0 and 100" },
+        "category": { "type": "string", "description": "Dominant theme: Career, Love, Relocation, Travel, Spirit" },
+        "humanDesignInsights": { "type": "string", "description": "Locational conditioning and energetic alignment" },
+        "humanDesignScore": { "type": "integer", "description": "Human design resonance score" },
+        "userNotes": { "type": "string", "description": "Personal reflections or notes" },
+        "vibeChecks": {
+          "type": "array",
+          "description": "Saved user vibe checks and field notes at this location"
+        },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["userId", "locationName", "latitude", "longitude", "topLine", "summary", "resonanceScore", "createdAt", "updatedAt"]
+    },
+    "FriendProfile": {
+      "title": "FriendProfile",
+      "description": "Saved travel companion birth data for destination synastry & shareable trip cards",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner user UID" },
+        "name": { "type": "string", "description": "Friend display name or nickname" },
+        "birthDate": { "type": "string", "description": "Friend birth date YYYY-MM-DD" },
+        "birthTime": { "type": "string", "description": "Friend birth time HH:MM" },
+        "birthCity": { "type": "string", "description": "Friend birth city" },
+        "birthLatitude": { "type": "number", "description": "Auto-resolved birth latitude" },
+        "birthLongitude": { "type": "number", "description": "Auto-resolved birth longitude" },
+        "humanDesignType": { "type": "string", "description": "Auto-calculated Human Design Energy Type" },
+        "sunSign": { "type": "string", "description": "Sun sign" },
+        "risingSign": { "type": "string", "description": "Rising sign" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["userId", "name", "birthDate", "birthTime", "birthCity", "birthLatitude", "birthLongitude", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Root user profile document"
+    },
+    "/users/{userId}/lists/{listId}": {
+      "schema": { "$ref": "#/entities/UserList" },
+      "description": "Custom lists owned by user"
+    },
+    "/users/{userId}/inquiries/{inquiryId}": {
+      "schema": { "$ref": "#/entities/LocationInquiry" },
+      "description": "Saved location inquiries and astrocartography readings owned by user"
+    },
+    "/users/{userId}/friends/{friendId}": {
+      "schema": { "$ref": "#/entities/FriendProfile" },
+      "description": "Saved travel companion profiles owned by user"
+    }
+  }
+}
