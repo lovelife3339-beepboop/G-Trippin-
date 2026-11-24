@@ -24,12 +24,13 @@ jobs:
       - name: Build Unsigned Release AAB
         run: |
           chmod +x gradlew || gradle wrapper
-          ./gradlew bundleRelease -x signReleaseBundle
+          ./gradlew packageReleaseBundle
 
       - name: Prepare Unsigned AAB
         run: |
           mkdir -p app/build/outputs/bundle/release
           find app/build -name "*.aab" -exec cp {} app/build/outputs/bundle/release/app-release.aab \;
+          ls -la app/build/outputs/bundle/release/
 
       - name: Sign Release AAB
         uses: r0adkll/sign-android-release@v1
