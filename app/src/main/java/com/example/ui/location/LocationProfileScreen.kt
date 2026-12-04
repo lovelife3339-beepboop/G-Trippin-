@@ -12,18 +12,22 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -39,7 +43,7 @@ import java.util.Locale
 enum class LocationProfileSection(val title: String) {
     ALL("Overview"),
     HISTORY("Historical Lines"),
-    INFLUENCES("Chart Pros & Cons"),
+    INFLUENCES("The Lift & The Grit"),
     VIBES("Notes & Vibe Checks")
 }
 
@@ -97,12 +101,20 @@ fun LocationProfileScreen(
         )
     }
 
+    val focusManager = LocalFocusManager.current
     var activeSection by remember { mutableStateOf(LocationProfileSection.ALL) }
     var onlyPeakHistory by remember { mutableStateOf(false) }
 
-    // User notes & saved vibe checks synced with savedInquiry
-    var notesDraft by remember(savedInquiry?.id, savedInquiry?.userNotes) {
+    // User notes & saved vibe checks synced with savedInquiry without resetting mid-typing
+    val inquiryStateKey = "${locationName}_${savedInquiry?.id ?: "new"}"
+    var hasEditedNotes by rememberSaveable(inquiryStateKey) { mutableStateOf(false) }
+    var notesDraft by rememberSaveable(inquiryStateKey) {
         mutableStateOf(savedInquiry?.userNotes ?: "")
+    }
+    LaunchedEffect(savedInquiry?.id, savedInquiry?.userNotes) {
+        if (!hasEditedNotes) {
+            notesDraft = savedInquiry?.userNotes ?: ""
+        }
     }
     var vibeChecksList by remember(savedInquiry?.id, savedInquiry?.vibeChecks) {
         mutableStateOf(savedInquiry?.vibeChecks ?: emptyList())
@@ -119,7 +131,7 @@ fun LocationProfileScreen(
     )
     var selectedMood by remember { mutableStateOf(moodOptions.first()) }
     var vibeRating by remember { mutableIntStateOf(5) }
-    var vibeNoteInput by remember { mutableStateOf("") }
+    var vibeNoteInput by rememberSaveable(inquiryStateKey) { mutableStateOf("") }
     var statusBanner by remember { mutableStateOf<String?>(null) }
 
     val sunPlacement = profileData.chart.placements.firstOrNull { it.planet == PlanetType.SUN }
@@ -194,6 +206,7 @@ fun LocationProfileScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(paddingValues)
+                    .imePadding()
                     .padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
                 contentPadding = PaddingValues(top = 12.dp, bottom = 32.dp)
@@ -547,7 +560,7 @@ fun LocationProfileScreen(
                     item {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
-                                text = "Birth Chart Influences Here",
+                                text = "The Lift & The Grit for Your Chart",
                                 color = GoldLight,
                                 fontSize = 17.sp,
                                 fontWeight = FontWeight.Bold
@@ -574,7 +587,7 @@ fun LocationProfileScreen(
                             Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = EmeraldEarth, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = "Potential Positive Influences (${profileData.positiveInfluences.size})",
+                                text = "The Lift — Where This City Pushes You Forward (${profileData.positiveInfluences.size})",
                                 color = EmeraldEarth,
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold
@@ -592,7 +605,7 @@ fun LocationProfileScreen(
                             Icon(Icons.Filled.WarningAmber, contentDescription = null, tint = Color(0xFFF97316), modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = "Potential Negative Influences & Watch-Outs (${profileData.negativeInfluences.size})",
+                                text = "The Grit — Friction & Watch-Outs to Plan Around (${profileData.negativeInfluences.size})",
                                 color = Color(0xFFF97316),
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.Bold
@@ -638,7 +651,10 @@ fun LocationProfileScreen(
                                 Spacer(modifier = Modifier.height(8.dp))
                                 OutlinedTextField(
                                     value = notesDraft,
-                                    onValueChange = { notesDraft = it },
+                                    onValueChange = {
+                                        hasEditedNotes = true
+                                        notesDraft = it
+                                    },
                                     placeholder = { Text("Jot down neighborhood ideas, trip dates, or brunch spots to try...", fontSize = 13.sp) },
                                     minLines = 3,
                                     colors = OutlinedTextFieldDefaults.colors(
@@ -655,6 +671,8 @@ fun LocationProfileScreen(
                                 Spacer(modifier = Modifier.height(10.dp))
                                 Button(
                                     onClick = {
+                                        focusManager.clearFocus()
+                                        hasEditedNotes = false
                                         onSaveNotesAndVibeChecks(reading, notesDraft.trim(), vibeChecksList)
                                         statusBanner = "Saved personal notes for ${reading.locationName}!"
                                     },
@@ -951,7 +969,7 @@ private fun HistoricalLineCard(item: HistoricalPlanetaryLine) {
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "${item.yearRange} • ${item.planet.displayName} ${item.angle.code} (${"%.0f".format(item.orbKmAtLocation)} km orb)",
+                            text = "${item.yearRange} • ${item.planet.displayName} ${item.angle.code} (${"%.0f".format(item.orbKmAtLocation)} km away)",
                             color = planetColor,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold

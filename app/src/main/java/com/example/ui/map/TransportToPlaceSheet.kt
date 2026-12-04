@@ -9,6 +9,8 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -16,40 +18,93 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.astro.AstrocartographyEngine
 import com.example.astro.CityLocation
+import com.example.astro.SettlementTier
+import com.example.data.remote.GeocodingService
 import com.example.ui.theme.*
+import com.example.util.rememberDeviceGpsRequester
+import kotlinx.coroutines.delay
+import kotlin.math.abs
 
 /**
  * Interactive "Transport to Place of Interest" Sheet.
- * Allows users to choose any cosmic destination, immediately teleport the map,
- * and receive a full breakdown of the location's pros and cons in brunch language.
+ * Searches curated major cities, towns/suburbs, live global Geocoding API results
+ * (for any country/city worldwide), and phone GPS detail coordinates.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TransportToPlaceSheet(
     onSelectCity: (CityLocation) -> Unit,
+    onUsePhoneGps: (() -> Unit)? = null,
     onDismiss: () -> Unit
 ) {
+    val context = LocalContext.current
+    val focusManager = LocalFocusManager.current
     var searchQuery by remember { mutableStateOf("") }
     var selectedCategoryFilter by remember { mutableStateOf("All") }
+    var remoteHits by remember { mutableStateOf<List<CityLocation>>(emptyList()) }
+    var isSearchingRemote by remember { mutableStateOf(false) }
+
+    val fallbackGpsRequester = rememberDeviceGpsRequester(
+        onResult = { gps ->
+            val gpsCity = CityLocation(
+                name = gps.geocodedLocation.shortLabel,
+                country = gps.geocodedLocation.countryCode ?: gps.geocodedLocation.adminRegion ?: "GPS",
+                latitude = gps.latitude,
+                longitude = gps.longitude,
+                environmentType = "Phone GPS",
+                description = "${gps.geocodedLocation.displayName} (${gps.formattedCoordinates})",
+                tier = SettlementTier.SMALL_TOWN
+            )
+            onSelectCity(gpsCity)
+        }
+    )
+
+    LaunchedEffect(searchQuery) {
+        val q = searchQuery.trim()
+        if (q.length < 2) {
+            remoteHits = emptyList()
+            isSearchingRemote = false
+            return@LaunchedEffect
+        }
+        isSearchingRemote = true
+        delay(320L)
+        val places = GeocodingService.searchPlaces(q, context = context, limit = 6)
+        if (searchQuery.trim() == q) {
+            remoteHits = places.map { geo ->
+                CityLocation(
+                    name = geo.shortLabel,
+                    country = geo.countryCode ?: geo.adminRegion ?: "",
+                    latitude = geo.latitude,
+                    longitude = geo.longitude,
+                    environmentType = "Geocoded",
+                    description = "${geo.displayName} (${"%.4f".format(geo.latitude)}°, ${"%.4f".format(geo.longitude)}°)",
+                    tier = SettlementTier.SMALL_TOWN,
+                    metroArea = geo.source.label
+                )
+            }
+            isSearchingRemote = false
+        }
+    }
 
     val categories = listOf("All", "Career & Fame 👑", "Love & Romance 💖", "Sanctuary & Rest 🧘", "Creative & Wild ⚡️")
 
-    val allCities = AstrocartographyEngine.popularCities
+    val allCities = AstrocartographyEngine.allLocations
 
-    val filteredList = remember(searchQuery, selectedCategoryFilter) {
-        allCities.filter { city ->
-            val matchesQuery = searchQuery.isBlank() ||
-                    city.name.contains(searchQuery, ignoreCase = true) ||
-                    city.country.contains(searchQuery, ignoreCase = true) ||
-                    city.description.contains(searchQuery, ignoreCase = true)
-
+    val filteredList = remember(searchQuery, selectedCategoryFilter, remoteHits) {
+        val localFiltered = if (searchQuery.isNotBlank()) {
+            AstrocartographyEngine.searchLocations(searchQuery, includeTownsAndSuburbs = true)
+        } else {
+            allCities
+        }.filter { city ->
             val matchesCat = when (selectedCategoryFilter) {
                 "Career & Fame 👑" -> city.environmentType == "Markets" || listOf("Kyoto", "Tokyo", "London", "New York", "Zurich").contains(city.name)
                 "Love & Romance 💖" -> listOf("Florence", "Paris", "Vienna", "Rio de Janeiro", "Barcelona").contains(city.name)
@@ -57,14 +112,27 @@ fun TransportToPlaceSheet(
                 "Creative & Wild ⚡️" -> city.environmentType == "Kitchens" || listOf("Reykjavik", "Berlin", "San Francisco").contains(city.name)
                 else -> true
             }
+            matchesCat
+        }
 
-            matchesQuery && matchesCat
+        if (searchQuery.isBlank()) {
+            localFiltered
+        } else {
+            val merged = localFiltered.toMutableList()
+            for (remote in remoteHits) {
+                val close = merged.any {
+                    abs(it.latitude - remote.latitude) < 0.08 && abs(it.longitude - remote.longitude) < 0.08
+                }
+                if (!close) merged.add(remote)
+            }
+            merged
         }
     }
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .imePadding()
             .padding(horizontal = 20.dp, vertical = 12.dp)
             .testTag("transport_to_place_sheet")
     ) {
@@ -93,7 +161,7 @@ fun TransportToPlaceSheet(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Teleport the map & get a full pros & cons breakdown",
+                        text = "Search any country/city or lock onto phone GPS",
                         color = GoldLight,
                         fontSize = 12.sp
                     )
@@ -105,24 +173,28 @@ fun TransportToPlaceSheet(
             }
         }
 
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(12.dp))
 
         // Search Bar
         OutlinedTextField(
             value = searchQuery,
             onValueChange = { searchQuery = it },
-            placeholder = { Text("Search destination (e.g. Kyoto, Lisbon, Paris...)", fontSize = 14.sp) },
+            placeholder = { Text("Search any country, city, or town...", fontSize = 14.sp) },
             leadingIcon = {
                 Icon(Icons.Filled.Search, contentDescription = null, tint = GoldPrimary)
             },
             trailingIcon = {
                 if (searchQuery.isNotEmpty()) {
                     IconButton(onClick = { searchQuery = "" }) {
-                        Icon(Icons.Filled.Close, contentDescription = null, tint = TextMuted)
+                        Icon(Icons.Filled.Close, contentDescription = "Clear", tint = TextMuted)
                     }
                 }
             },
             singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(
+                onSearch = { focusManager.clearFocus() }
+            ),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = GoldPrimary,
                 unfocusedBorderColor = CosmicBorder,
@@ -132,6 +204,38 @@ fun TransportToPlaceSheet(
             shape = RoundedCornerShape(12.dp),
             modifier = Modifier.fillMaxWidth()
         )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        // One-tap Phone GPS Coordinate Option
+        OutlinedButton(
+            onClick = {
+                focusManager.clearFocus()
+                if (onUsePhoneGps != null) {
+                    onUsePhoneGps()
+                } else {
+                    fallbackGpsRequester.requestGps()
+                }
+            },
+            border = BorderStroke(1.dp, EmeraldEarth.copy(alpha = 0.7f)),
+            shape = RoundedCornerShape(10.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("transport_use_gps_button")
+        ) {
+            if (fallbackGpsRequester.isLocating) {
+                CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = EmeraldEarth)
+            } else {
+                Icon(Icons.Filled.MyLocation, contentDescription = null, tint = EmeraldEarth, modifier = Modifier.size(16.dp))
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = "Use Phone GPS for Exact Coordinates",
+                color = EmeraldEarth,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+        }
 
         Spacer(modifier = Modifier.height(10.dp))
 
@@ -154,7 +258,18 @@ fun TransportToPlaceSheet(
             }
         }
 
-        Spacer(modifier = Modifier.height(14.dp))
+        Spacer(modifier = Modifier.height(12.dp))
+
+        if (isSearchingRemote && filteredList.isEmpty()) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.padding(vertical = 8.dp)
+            ) {
+                CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = GoldPrimary)
+                Text("Searching countries & cities worldwide...", color = TextMuted, fontSize = 12.sp)
+            }
+        }
 
         // Cities List
         LazyColumn(
@@ -162,9 +277,12 @@ fun TransportToPlaceSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f, fill = false)
-                .heightIn(max = 420.dp)
+                .heightIn(max = 400.dp)
         ) {
-            items(filteredList, key = { "${it.name}_${it.country}" }) { city ->
+            items(
+                filteredList,
+                key = { "${it.name}_${it.country}_${"%.3f".format(it.latitude)}_${"%.3f".format(it.longitude)}" }
+            ) { city ->
                 Card(
                     colors = CardDefaults.cardColors(containerColor = CosmicDarkSurfaceVariant),
                     border = BorderStroke(1.dp, CosmicBorder),
@@ -191,7 +309,7 @@ fun TransportToPlaceSheet(
                         Spacer(modifier = Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "${city.name}, ${city.country}",
+                                text = if (city.country.isNotBlank()) "${city.name}, ${city.country}" else city.name,
                                 color = TextWhite,
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.Bold

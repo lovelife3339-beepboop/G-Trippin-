@@ -85,7 +85,7 @@ fun ObscureChartsSheet(
                 TopAppBar(
                     title = {
                         Column {
-                            Text("Obscure & Advanced Charts", color = TextWhite, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                            Text("Bonus & Deep-Dive Charts", color = TextWhite, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                             Text(
                                 "${calculatedChart.birthDate} • ${calculatedChart.birthCity}",
                                 color = GoldLight,
@@ -140,6 +140,12 @@ fun ObscureChartsSheet(
                     when (activeTab) {
                         ObscureChartTab.PRENATAL -> {
                             item {
+                                PlainChartIntroCard(
+                                    title = "Before You Were Born (Plain English)",
+                                    body = "Think of this as your 'backstory' chart—looking at the Moon phase right before your birth and ~9 months earlier to spot the moods and places that instinctively feel familiar."
+                                )
+                            }
+                            item {
                                 Text(
                                     text = preNatalReport.synthesisOverview,
                                     color = Color(0xFFE2E8F0),
@@ -170,7 +176,13 @@ fun ObscureChartsSheet(
 
                         ObscureChartTab.HARMONICS -> {
                             item {
-                                Text("HARMONIC NUMBER (H1 – H36)", color = GoldLight, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                PlainChartIntroCard(
+                                    title = "Hidden Talents & Life Chapters",
+                                    body = "Harmonics zoom in on hidden strengths in your birth chart (like creativity or spiritual flow). The age slider shows how your chart gently shifts year by year."
+                                )
+                            }
+                            item {
+                                Text("PICK A HIDDEN THEME LENS (H4 – H24)", color = GoldLight, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                 Spacer(modifier = Modifier.height(6.dp))
                                 Row(
                                     modifier = Modifier.horizontalScroll(rememberScrollState()),
@@ -263,16 +275,17 @@ fun ObscureChartsSheet(
                                 ) {
                                     Column(modifier = Modifier.padding(14.dp)) {
                                         Text(
-                                            text = "Primary Directions (Naibod Key: 0.985647° / yr)",
+                                            text = "Life Chapter Milestones (~1° per year)",
                                             color = GoldPrimary,
                                             fontWeight = FontWeight.Bold,
                                             fontSize = 14.sp
                                         )
                                         Spacer(modifier = Modifier.height(4.dp))
                                         Text(
-                                            text = "Focus Age: ${directionAge.roundToInt()} years (highlights active Direct & Converse Promittor → Significator hits)",
+                                            text = "Slide to any age (${directionAge.roundToInt()} yrs) to see which big life chapters—like career shifts, moves, or identity glow-ups—highlight around that time.",
                                             color = TextMuted,
-                                            fontSize = 12.sp
+                                            fontSize = 12.sp,
+                                            lineHeight = 17.sp
                                         )
                                         Slider(
                                             value = directionAge,
@@ -336,6 +349,12 @@ fun ObscureChartsSheet(
                         }
 
                         ObscureChartTab.ASTEROIDS -> {
+                            item {
+                                PlainChartIntroCard(
+                                    title = "What Are Asteroids & Returns?",
+                                    body = "Beyond the main planets, these smaller cosmic bodies highlight niche parts of life—like healing, nurturing, romance, or independence. A 'return' is simply when one circles back to where it was when you were born."
+                                )
+                            }
                             items(asteroidReturns) { ret ->
                                 Card(
                                     colors = CardDefaults.cardColors(containerColor = CosmicDarkSurfaceVariant),
@@ -414,3 +433,19 @@ private fun PreNatalCard(snapshot: PreNatalEpochSnapshot, accentColor: Color) {
         }
     }
 }
+
+@Composable
+private fun PlainChartIntroCard(title: String, body: String) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = Color(0xFF161333)),
+        border = BorderStroke(1.dp, GoldPrimary.copy(alpha = 0.35f)),
+        shape = RoundedCornerShape(12.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(title, color = GoldLight, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Text(body, color = TextMuted, fontSize = 12.sp, lineHeight = 17.sp)
+        }
+    }
+}
+

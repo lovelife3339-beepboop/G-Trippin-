@@ -69,6 +69,12 @@ object WorldSettlementsCatalog {
         CityLocation("Constantia", "South Africa", -34.0315, 18.4192, "Valleys", "Ancient oak-shaded vineyards nestled below Table Mountain", SettlementTier.SUBURB, "Cape Town"),
         CityLocation("Bondi Beach", "Australia", -33.8915, 151.2767, "Shores", "Dawn ocean pools, sandstone coastal cliffs & surf vitality", SettlementTier.SUBURB, "Sydney"),
         CityLocation("Byron Bay", "Australia", -28.6474, 153.6020, "Shores", "Lighthouse point at easternmost Australia & mindful surf towns", SettlementTier.SMALL_TOWN),
-        CityLocation("Queenstown", "New Zealand", -45.0312, 168.6626, "Mountains", "Glacial Lake Wakatipu & jagged Remarkables alpine peaks", SettlementTier.SMALL_TOWN)
+        CityLocation("Queenstown", "New Zealand", -45.0312, 168.6626, "Mountains", "Glacial Lake Wakatipu & jagged Remarkables alpine peaks", SettlementTier.SMALL_TOWN),
+        CityLocation("Matera", "Italy", 40.6664, 16.6043, "Caves", "Ancient stone sassi dwellings, sheltered courtyards & quiet sunset steps", SettlementTier.SMALL_TOWN),
+        CityLocation("Savannah", "USA", 32.0809, -81.0912, "Caves", "Live-oak shaded historic squares, tucked-away garden alleys & slow charm", SettlementTier.SMALL_TOWN),
+        CityLocation("Salzburg", "Austria", 47.8095, 13.0550, "Caves", "Tucked-in Baroque stone lanes, acoustic halls & sheltered alpine foothills", SettlementTier.SMALL_TOWN),
+        CityLocation("Oaxaca", "Mexico", 17.0732, -96.7266, "Kitchens", "Open-fire culinary craft, mezcal courtyards, textile studios & makers", SettlementTier.SMALL_TOWN),
+        CityLocation("Bologna", "Italy", 44.4949, 11.3426, "Kitchens", "Covered brick porticoes, legendary food markets & university studio buzz", SettlementTier.SMALL_TOWN),
+        CityLocation("Portland", "USA", 45.5152, -122.6784, "Kitchens", "Indie coffee roasters, food carts, maker workshops & leafy neighborhoods", SettlementTier.SMALL_TOWN)
     )
 }

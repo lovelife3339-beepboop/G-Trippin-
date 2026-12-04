@@ -15,6 +15,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -31,8 +33,10 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -46,6 +50,7 @@ import com.example.data.remote.GeocodedLocation
 import com.example.data.remote.GeocodingService
 import com.example.ui.chart.BirthChartWheelCanvas
 import com.example.ui.theme.*
+import com.example.util.rememberDeviceGpsRequester
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.*
@@ -378,7 +383,7 @@ fun ChartDestinationOverlayScreen(
                             Spacer(modifier = Modifier.width(6.dp))
                             Text("Planetary Lines Active at ${chosenDestination.name}", color = TextWhite, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                         }
-                        Text("${destinationInfluences.size} lines in orb", color = TextMuted, fontSize = 11.sp)
+                        Text("${destinationInfluences.size} nearby lines", color = TextMuted, fontSize = 11.sp)
                     }
 
                     Spacer(modifier = Modifier.height(10.dp))
@@ -487,6 +492,23 @@ fun ChartDestinationOverlayScreen(
 
     // Modal Sheet to choose any global destination or search custom city
     if (showCityPickerSheet) {
+        val overlayGpsRequester = rememberDeviceGpsRequester(
+            onResult = { gps ->
+                chosenDestination = CityLocation(
+                    name = gps.geocodedLocation.shortLabel,
+                    country = gps.geocodedLocation.countryCode ?: gps.geocodedLocation.adminRegion ?: "GPS",
+                    latitude = gps.latitude,
+                    longitude = gps.longitude,
+                    environmentType = "Phone GPS",
+                    description = "${gps.geocodedLocation.displayName} (${gps.formattedCoordinates})",
+                    tier = SettlementTier.SMALL_TOWN
+                )
+                showCityPickerSheet = false
+            }
+        )
+
+        val sheetFocusManager = LocalFocusManager.current
+
         ModalBottomSheet(
             onDismissRequest = { showCityPickerSheet = false },
             containerColor = CosmicDarkSurface
@@ -494,6 +516,7 @@ fun ChartDestinationOverlayScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .imePadding()
                     .padding(20.dp)
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -505,43 +528,131 @@ fun ChartDestinationOverlayScreen(
                     fontWeight = FontWeight.Bold
                 )
 
-                // Search field with live coordinate resolution
+                // Search field with live coordinate resolution (GPS trigger kept in dedicated button below)
                 OutlinedTextField(
                     value = customSearchInput,
                     onValueChange = { customSearchInput = it },
                     label = { Text("Search Any City, Country, or Region") },
-                    placeholder = { Text("e.g. Florence, Kyoto, Bali, Lisbon...") },
+                    placeholder = { Text("e.g. Florence, Nigeria, Bali, Lisbon...") },
                     leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = GoldPrimary) },
+                    trailingIcon = {
+                        if (customSearchInput.isNotEmpty()) {
+                            IconButton(onClick = { customSearchInput = "" }) {
+                                Icon(Icons.Filled.Close, contentDescription = "Clear search", tint = TextMuted)
+                            }
+                        }
+                    },
                     singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(
+                        onSearch = { sheetFocusManager.clearFocus() }
+                    ),
                     colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = GoldPrimary, unfocusedBorderColor = CosmicBorder),
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                if (customSearchInput.isNotBlank()) {
-                    var geocodedCustom by remember(customSearchInput) {
-                        mutableStateOf<GeocodedLocation?>(GeocodingService.getCachedLocationOrNull(customSearchInput))
+                OutlinedButton(
+                    onClick = {
+                        sheetFocusManager.clearFocus()
+                        overlayGpsRequester.requestGps()
+                    },
+                    border = BorderStroke(1.dp, EmeraldEarth.copy(alpha = 0.7f)),
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .defaultMinSize(minHeight = 48.dp)
+                        .testTag("overlay_use_gps_button")
+                ) {
+                    if (overlayGpsRequester.isLocating) {
+                        CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = EmeraldEarth)
+                    } else {
+                        Icon(Icons.Filled.MyLocation, contentDescription = null, tint = EmeraldEarth, modifier = Modifier.size(16.dp))
                     }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = if (overlayGpsRequester.isLocating) "Locking Phone GPS Coordinates..." else "Use Phone GPS Detail Coordinates",
+                        color = EmeraldEarth,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+
+                if (customSearchInput.isNotBlank()) {
+                    var geocodedHits by remember { mutableStateOf<List<GeocodedLocation>>(emptyList()) }
+                    var isSearchingPlaces by remember { mutableStateOf(false) }
                     LaunchedEffect(customSearchInput) {
                         val q = customSearchInput.trim()
+                        val cached = GeocodingService.getCachedLocationOrNull(q)
+                        if (cached != null) {
+                            geocodedHits = listOf(cached)
+                        }
                         if (q.length >= 2) {
+                            isSearchingPlaces = true
                             delay(350L)
-                            val resolved = GeocodingService.geocode(q, context = context)
+                            val places = GeocodingService.searchPlaces(q, context = context, limit = 5)
                             if (customSearchInput.trim() == q) {
-                                geocodedCustom = resolved
+                                geocodedHits = places
+                                isSearchingPlaces = false
+                            }
+                        } else {
+                            geocodedHits = emptyList()
+                            isSearchingPlaces = false
+                        }
+                    }
+
+                    if (isSearchingPlaces) {
+                        Text("Searching countries & cities worldwide...", color = TextMuted, fontSize = 11.sp)
+                    }
+
+                    geocodedHits.forEach { geo ->
+                        Surface(
+                            color = GoldPrimary.copy(alpha = 0.14f),
+                            shape = RoundedCornerShape(10.dp),
+                            border = BorderStroke(1.dp, GoldPrimary.copy(alpha = 0.45f)),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    chosenDestination = CityLocation(
+                                        name = geo.shortLabel,
+                                        country = geo.countryCode ?: geo.adminRegion ?: "Destination",
+                                        latitude = geo.latitude,
+                                        longitude = geo.longitude,
+                                        environmentType = "Geocoded",
+                                        description = geo.displayName
+                                    )
+                                    showCityPickerSheet = false
+                                }
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(geo.displayName, color = TextWhite, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                    Text(
+                                        "${"%.4f".format(geo.latitude)}°, ${"%.4f".format(geo.longitude)}° • ${geo.source.label}",
+                                        color = GoldLight,
+                                        fontSize = 11.sp
+                                    )
+                                }
+                                Icon(Icons.Filled.ArrowForward, contentDescription = null, tint = GoldPrimary, modifier = Modifier.size(16.dp))
                             }
                         }
                     }
-                    val resolvedCoords = geocodedCustom?.let { Pair(it.latitude, it.longitude) }
+
+                    val firstGeo = geocodedHits.firstOrNull()
+                    val resolvedCoords = firstGeo?.let { Pair(it.latitude, it.longitude) }
                         ?: BirthChartCalculator.resolveCoordinates(customSearchInput)
                     Button(
                         onClick = {
                             val newCity = CityLocation(
-                                name = geocodedCustom?.shortLabel ?: customSearchInput.trim(),
-                                country = geocodedCustom?.countryCode ?: "Destination",
+                                name = firstGeo?.shortLabel ?: customSearchInput.trim(),
+                                country = firstGeo?.countryCode ?: "Destination",
                                 latitude = resolvedCoords.first,
                                 longitude = resolvedCoords.second,
                                 environmentType = "Shores",
-                                description = geocodedCustom?.displayName ?: "Custom destination overlay with geocoded coordinates"
+                                description = firstGeo?.displayName ?: "Custom destination overlay with geocoded coordinates"
                             )
                             chosenDestination = newCity
                             showCityPickerSheet = false
@@ -549,13 +660,25 @@ fun ChartDestinationOverlayScreen(
                         colors = ButtonDefaults.buttonColors(containerColor = GoldPrimary, contentColor = CosmicDarkBackground),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("Overlay \"${geocodedCustom?.shortLabel ?: customSearchInput.trim()}\" (${"%.4f".format(resolvedCoords.first)}°, ${"%.4f".format(resolvedCoords.second)}°)")
+                        Text("Overlay \"${firstGeo?.shortLabel ?: customSearchInput.trim()}\" (${"%.4f".format(resolvedCoords.first)}°, ${"%.4f".format(resolvedCoords.second)}°)")
                     }
                 }
 
-                // Curated Popular Destinations List
-                Text("Curated Cosmic Destinations", color = GoldLight, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                AstrocartographyEngine.popularCities.forEach { city ->
+                // Curated & Searchable Cosmic Destinations List
+                val catalogMatches = remember(customSearchInput) {
+                    if (customSearchInput.isBlank()) {
+                        AstrocartographyEngine.popularCities
+                    } else {
+                        AstrocartographyEngine.searchLocations(customSearchInput, includeTownsAndSuburbs = true).take(12)
+                    }
+                }
+                Text(
+                    if (customSearchInput.isBlank()) "Curated Cosmic Destinations" else "Matching Destinations",
+                    color = GoldLight,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                catalogMatches.forEach { city ->
                     Surface(
                         color = if (city.name == chosenDestination.name) GoldPrimary.copy(alpha = 0.15f) else CosmicDarkSurfaceVariant,
                         shape = RoundedCornerShape(10.dp),
@@ -995,28 +1118,48 @@ private fun NatalVsRelocatedSynthesisCard(
                 }
             }
 
-            // Casual Brunch Synthesis
-            val brunchTranslation = when (planet) {
-                PlanetType.VENUS -> "In ${destination.name}, your Venus line brings pure magnetic ease. Think romantic Italian dinners, aesthetic gallery browsing, and spontaneous compliments from strangers. Your natural charm is turned all the way up."
-                PlanetType.JUPITER -> "Big good luck energy! ${destination.name} expands your vision, opens doors for travel upgrades, and connects you with mentors or benefactors who love your ideas."
-                PlanetType.SUN -> "${destination.name} puts you directly in the spotlight. Confidence comes naturally, leadership feels effortless, and people see you as the main character."
-                PlanetType.MERCURY -> "Your mental inbox is buzzing! Best destination for digital nomads, writers, podcasting, and making 17 new best friends at cozy local coffee shops."
-                PlanetType.MOON -> "Deep emotional sanctuary. You'll feel instantly cozy and safe here—ideal for restorative healing, comforting food, and peaceful sleep."
-                PlanetType.MARS -> "Pure caffeine and adrenaline! You'll wake up at 7 AM ready to hike mountains or hustle on ambitious projects, but pace your energy so you don't burn out."
-                PlanetType.SATURN -> "The executive masterclass. Great for discipline, signing important leases, and building career foundations, but remember to schedule relaxation time."
-                PlanetType.URANUS -> "Wild unpredictable breakthroughs! Expect spontaneous detours, quirky friends, and sudden eureka moments that shake up your routine in the best way."
-                PlanetType.NEPTUNE -> "Dreamy, artistic, and mystic. Ideal for creative retreats, music festivals, and ocean gazing; keep your schedule loose and fluid."
-                PlanetType.PLUTO -> "Total personal glow-up and metamorphosis. You will leave ${destination.name} a fundamentally stronger, wiser, and more powerful version of yourself."
+            // Real-Deal City + Planet Synthesis
+            val cityReality = CityVibeRealityEngine.cityRealityFor(destination.name, destination.environmentType)
+            val angleTag = influence?.line?.angle?.let {
+                when (it) {
+                    AngleType.MC -> "work & public spotlight"
+                    AngleType.IC -> "home base & inner quiet"
+                    AngleType.AC -> "how you walk into every room"
+                    AngleType.DC -> "love, dating & key partners"
+                }
+            } ?: "your day-to-day mood"
+
+            val (planetLift, planetGrit) = when (planet) {
+                PlanetType.VENUS -> "In ${destination.name}, Venus turns on magnetic ease around $angleTag — better chemistry, warmer rooms, and creative flow." to
+                    "Easy to blow the budget chasing aesthetics or miss early red flags when everything feels pretty. ${cityReality.realGrit}"
+                PlanetType.JUPITER -> "${destination.name} hands your Jupiter line real luck around $angleTag — chance intros, upgrades, and big-picture breathing room." to
+                    "Big hype leads to overpromising or biting off too much at once. ${cityReality.realGrit}"
+                PlanetType.SUN -> "${destination.name} puts $angleTag under bright daylight — your confidence reads clean and people remember you fast." to
+                    "You can't really coast invisibly on a Sun line; guard downtime before performing wears you down. ${cityReality.realGrit}"
+                PlanetType.MERCURY -> "Your brain clicks at double speed in ${destination.name} — killer banter, fast writing sprints, and sharp circles around $angleTag." to
+                    "Too many tabs open past midnight; constant chatter scatters focus if you don't unplug. ${cityReality.realGrit}"
+                PlanetType.MOON -> "Your shoulders drop fast in ${destination.name} — $angleTag feels oddly familiar, restorative, and grounded." to
+                    "You absorb everyone else's mood quickly; pick calm rooms and protect quiet evenings. ${cityReality.realGrit}"
+                PlanetType.MARS -> "Pure fuel in ${destination.name} — $angleTag gets bold momentum, early mornings, and decisive action." to
+                    "Short fuse with delays or flaky crowds; burn the extra edge in workouts or hard creative output. ${cityReality.realGrit}"
+                PlanetType.SATURN -> "Zero-fluff builder mode in ${destination.name} — great for locking in respect, savings, and solid equity around $angleTag." to
+                    "No shortcuts work here; early weeks feel stricter and lonelier until your routine locks in. ${cityReality.realGrit}"
+                PlanetType.URANUS -> "${destination.name} shakes stale habits loose around $angleTag — sudden pivots, quirky friends, and fresh autonomy." to
+                    "Predictable schedules snap last minute; better for breakthroughs than sleepy routine. ${cityReality.realGrit}"
+                PlanetType.NEPTUNE -> "High creative & intuitive reception in ${destination.name} around $angleTag — art, music, and gut calls hit deeper." to
+                    "Foggy logistics and loose boundaries; read leases and agreements twice. ${cityReality.realGrit}"
+                PlanetType.PLUTO -> "Shed-the-fake-skin intensity in ${destination.name} around $angleTag — you walk away sharper, tougher, and completely honest." to
+                    "Hidden friction surfaces fast with zero small-talk buffer. ${cityReality.realGrit}"
             }
 
             Text(
-                text = brunchTranslation,
+                text = "${cityReality.atmosphere} $planetLift",
                 color = Color(0xFFE2E8F0),
                 fontSize = 12.sp,
                 lineHeight = 18.sp
             )
 
-            // Glow-Up vs Watch-Outs
+            // The Lift vs The Grit
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Surface(
                     color = EmeraldEarth.copy(alpha = 0.12f),
@@ -1024,8 +1167,8 @@ private fun NatalVsRelocatedSynthesisCard(
                     modifier = Modifier.weight(1f)
                 ) {
                     Column(modifier = Modifier.padding(8.dp)) {
-                        Text("🌟 THE GLOW-UP", color = EmeraldEarth, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                        Text(natalPlacement.recommendedTravelVibe, color = TextWhite, fontSize = 11.sp, lineHeight = 15.sp)
+                        Text("🔥 THE LIFT", color = EmeraldEarth, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Text("${cityReality.realLift} (${natalPlacement.recommendedTravelVibe})", color = TextWhite, fontSize = 11.sp, lineHeight = 15.sp)
                     }
                 }
                 Surface(
@@ -1034,8 +1177,8 @@ private fun NatalVsRelocatedSynthesisCard(
                     modifier = Modifier.weight(1f)
                 ) {
                     Column(modifier = Modifier.padding(8.dp)) {
-                        Text("⚠️ WATCH-OUT", color = Color(0xFFF87171), fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                        Text("Keep healthy boundaries and don't overspend on impulse.", color = TextWhite, fontSize = 11.sp, lineHeight = 15.sp)
+                        Text("🪨 THE GRIT", color = Color(0xFFF87171), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Text(planetGrit, color = TextWhite, fontSize = 11.sp, lineHeight = 15.sp)
                     }
                 }
             }

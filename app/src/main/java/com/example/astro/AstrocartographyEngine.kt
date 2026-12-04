@@ -49,14 +49,38 @@ object AstrocartographyEngine {
         popularCities + WorldSettlementsCatalog.townsAndSuburbs
     }
 
+    private fun matchesCountryAlias(country: String, token: String): Boolean {
+        if (country.contains(token, ignoreCase = true)) return true
+        val normCountry = country.trim().lowercase()
+        val normToken = token.trim().lowercase()
+        return when (normCountry) {
+            "usa" -> normToken in setOf("us", "u.s.", "u.s.a.", "united states", "united states of america", "america")
+            "uk" -> normToken in setOf("u.k.", "united kingdom", "great britain", "england", "scotland", "wales", "britain")
+            "uae" -> normToken in setOf("u.a.e.", "united arab emirates", "emirates")
+            else -> false
+        }
+    }
+
     fun searchLocations(query: String, includeTownsAndSuburbs: Boolean = true): List<CityLocation> {
         val pool = if (includeTownsAndSuburbs) allLocations else popularCities
         if (query.isBlank()) return pool
         val clean = query.trim()
-        return pool.filter {
-            it.name.contains(clean, ignoreCase = true) ||
-                it.country.contains(clean, ignoreCase = true) ||
-                (it.metroArea?.contains(clean, ignoreCase = true) == true)
+        val segments = clean.split(",").map { it.trim() }.filter { it.isNotBlank() }
+        return pool.filter { city ->
+            val directMatch = city.name.contains(clean, ignoreCase = true) ||
+                matchesCountryAlias(city.country, clean) ||
+                (city.metroArea?.contains(clean, ignoreCase = true) == true)
+            if (directMatch) return@filter true
+
+            if (segments.size >= 2) {
+                segments.all { seg ->
+                    city.name.contains(seg, ignoreCase = true) ||
+                        matchesCountryAlias(city.country, seg) ||
+                        (city.metroArea?.contains(seg, ignoreCase = true) == true)
+                }
+            } else {
+                false
+            }
         }
     }
 
@@ -91,10 +115,10 @@ object AstrocartographyEngine {
             val baseAcLon = normalizeLongitude(baseMcLon - 90.0)
             val baseDcLon = normalizeLongitude(baseMcLon + 90.0)
 
-            lines.add(AstroLine(planet, AngleType.MC, baseMcLon, "${planet.displayName} Midheaven: Ambition, public reputation & career culmination"))
-            lines.add(AstroLine(planet, AngleType.IC, baseIcLon, "${planet.displayName} Imum Coeli: Deep emotional roots, home peace & family sanctuary"))
-            lines.add(AstroLine(planet, AngleType.AC, baseAcLon, "${planet.displayName} Ascendant: Personal vitality, self-identity & outward projection"))
-            lines.add(AstroLine(planet, AngleType.DC, baseDcLon, "${planet.displayName} Descendant: Relationships, marriage, attraction & partnership mirror"))
+            lines.add(AstroLine(planet, AngleType.MC, baseMcLon, "${planet.displayName} Career Line (MC): Ambition, public spotlight & career growth"))
+            lines.add(AstroLine(planet, AngleType.IC, baseIcLon, "${planet.displayName} Home Line (IC): Emotional comfort, home peace & family roots"))
+            lines.add(AstroLine(planet, AngleType.AC, baseAcLon, "${planet.displayName} First-Impression Line (AC): Personal energy, confidence & how others read you"))
+            lines.add(AstroLine(planet, AngleType.DC, baseDcLon, "${planet.displayName} Relationship Line (DC): Dating, partnerships & the people you attract"))
         }
         return lines
     }
@@ -150,10 +174,10 @@ object AstrocartographyEngine {
         val influences = allLines.map { line ->
             val dist = distanceToLineKm(lat, lon, line)
             val orbRating = when {
-                dist <= 250.0 -> "Exact Line Focus (0-250 km)"
-                dist <= 500.0 -> "Strong Planetary Orb (250-500 km)"
-                dist <= 850.0 -> "Moderate Planetary Orb (500-850 km)"
-                else -> "Ambient Field (>850 km)"
+                dist <= 250.0 -> "Right on the Line (0–250 km)"
+                dist <= 500.0 -> "Strong Pull (250–500 km)"
+                dist <= 850.0 -> "Noticeable Pull (500–850 km)"
+                else -> "Light Background (>850 km)"
             }
             val influenceDesc = describeInfluence(line, dist)
             ProximityInfluence(line, dist, orbRating, influenceDesc)
@@ -244,72 +268,90 @@ object AstrocartographyEngine {
 
         val opportunities = mutableListOf<String>()
         val challenges = mutableListOf<String>()
+        val nearestForVibe = findNearestCity(lat, lon)?.takeIf {
+            abs(it.latitude - lat) < 1.5 && abs(it.longitude - lon) < 1.5
+        }
+        val cityReality = CityVibeRealityEngine.cityRealityFor(resolvedName, nearestForVibe?.environmentType)
 
         val topInf = dominantLines.firstOrNull()
+        val angleVibe = when (topInf?.line?.angle) {
+            AngleType.MC -> "work, status, and who sees your name"
+            AngleType.IC -> "how grounded you feel at home and behind closed doors"
+            AngleType.AC -> "how fast people read your aura the second you walk in"
+            AngleType.DC -> "who you attract in love, friendships, and collabs"
+            null -> "your daily habits and self-direction"
+        }
+
         if (topInf != null && topInf.distanceKm <= 600.0) {
             when (topInf.line.planet) {
                 PlanetType.SUN -> {
-                    opportunities.add("Elevated personal authority, high visibility, and recognition from peers.")
-                    opportunities.add("Surge of physical vitality, radiant self-expression, and renewed creative confidence.")
-                    challenges.add("Ego battles or burnout if pushing too hard without allowing downtime.")
+                    opportunities.add("You can't hide in $resolvedName — people clock your presence fast, giving your confidence and career pitches instant spotlight.")
+                    opportunities.add("Natural vitality wakes up here; stepping up to lead feels easy instead of awkward.")
+                    challenges.add("Always being 'on' fries your battery quick. Guard quiet mornings so ego noise or burnout doesn't sneak up.")
                 }
                 PlanetType.MOON -> {
-                    opportunities.add("Deep emotional grounding, natural feeling of 'coming home', and intuitive warmth.")
-                    opportunities.add("Flourishing domestic life, culinary exploration, and supportive community bonds.")
-                    challenges.add("Fluctuating moodiness or emotional hypersensitivity to the local atmosphere.")
+                    opportunities.add("Your shoulders drop within two days. Neighborhoods, late-night spots, and daily errands feel weirdly familiar right off the plane.")
+                    opportunities.add("Easy soil for real friendships, warm food spots, and trusting your gut without overthinking.")
+                    challenges.add("You soak up the room's mood like a sponge — heavy crowds, bad weather, or moody company hit harder here.")
                 }
                 PlanetType.VENUS -> {
-                    opportunities.add("Effortless social magnetism, magnetic romantic encounters, and artistic inspiration.")
-                    opportunities.add("Cultivating aesthetic beauty, leisure, indulgence, and lucrative collaborations.")
-                    challenges.add("Tendency toward excessive indulgence, passive complacency, or overspending.")
+                    opportunities.add("$resolvedName feels sweeter right out the gate: better chemistry, warmer strangers, killer aesthetics, and natural charm.")
+                    opportunities.add("Creative flow, romantic energy, and effortless social wins come cheap without forcing it.")
+                    challenges.add("The tab runs up fast when everything looks this good. Watch impulse spending and don't excuse red flags just for the vibe.")
                 }
                 PlanetType.JUPITER -> {
-                    opportunities.add("Exceptional serendipity, commercial expansion, wealth consciousness, and mentors.")
-                    opportunities.add("Broadened philosophical horizons, optimism, and generous life opportunities.")
-                    challenges.add("Overextending promises or overestimating bandwidth due to grand enthusiasm.")
+                    opportunities.add("Real-world serendipity clicks here — random coffee-line intros, surprise upgrades, mentors, and bold leaps paying off.")
+                    opportunities.add("Big-picture optimism comes back fast; small worries shrink down to size.")
+                    challenges.add("Jupiter scales up bad habits too. Don't overbook your calendar or sign pricey leases on pure hype.")
                 }
                 PlanetType.MARS -> {
-                    opportunities.add("Fierce competitive drive, athletic vigor, sexual magnetism, and bold initiative.")
-                    challenges.add("Potential irritability, impatience with local bureaucracy, or reckless haste.")
+                    opportunities.add("Straight espresso in your bloodstream — you wake up ready to ship work, hit hard workouts, and take bold swings you'd stall on at home.")
+                    challenges.add("Zero patience for slow walkers, flaky crowds, or red tape. Burn that edge in motion or it turns into petty friction.")
                 }
                 PlanetType.MERCURY -> {
-                    opportunities.add("Brisk intellectual synergy, writing breakthroughs, media networking, and commerce.")
-                    challenges.add("Restless nervous energy, sensory overload, and scattered focus.")
+                    opportunities.add("Your brain runs at 2x speed in $resolvedName — sharp banter, killer writing sprints, fast deals, and smart circles.")
+                    challenges.add("20-browser-tab brain past midnight. Noise and nonstop chatter will scatter your focus if you don't unplug on purpose.")
                 }
                 PlanetType.SATURN -> {
-                    opportunities.add("Long-term structural legacy, sobriety, professional respect, and deep discipline.")
-                    challenges.add("Heavy weight of responsibility, bureaucratic delays, or feelings of isolation.")
+                    opportunities.add("Zero fluff, real equity. $resolvedName rewards consistent grind — prime ground for career respect, savings, and long-game roots.")
+                    challenges.add("This town makes you earn every inch. Bureaucracy drags, mornings feel heavier, and lonely spells test you early on.")
                 }
                 PlanetType.URANUS -> {
-                    opportunities.add("Radical breakthroughs, unconventional freedom, awakening insights, and tech ventures.")
-                    challenges.add("Sudden unpredictable disruptions or difficulty establishing domestic rhythm.")
+                    opportunities.add("Stale routines snap fast here — wild plot twists, offbeat friends, sudden pivots, and freedom to be your weirdest self.")
+                    challenges.add("Forget neat predictability. Last-minute plan flips and wired nerves make quiet domestic routine tough.")
                 }
                 PlanetType.NEPTUNE -> {
-                    opportunities.add("Profound spiritual awakening, musical and artistic transcendence, and unconditional empathy.")
-                    challenges.add("Prone to illusion, hazy financial boundaries, or seeking escapism.")
+                    opportunities.add("High creative and intuitive Wi-Fi — art, music, film, and gut instincts hit deeper in $resolvedName than most cities.")
+                    challenges.add("Foggy logistics and blurry boundaries. Double-check leases, bills, and people's follow-through.")
                 }
                 PlanetType.PLUTO -> {
-                    opportunities.add("Metamorphic personal rebirth, reclaiming sovereign power, and eliminating past baggage.")
-                    challenges.add("Intense power dynamics, confrontation with shadow material, and cathartic upheaval.")
+                    opportunities.add("Total shed-your-old-skin energy. Fake small talk dies on impact here and you walk away sharper and clear-eyed.")
+                    challenges.add("Nothing stays swept under the rug — deep triggers and power dynamics surface fast whether you asked for them or not.")
                 }
             }
         } else {
-            opportunities.add("Harmonious neutral energy allowing you to project your own goals without planetary distortion.")
-            opportunities.add("Great flexibility for self-directed travel without overwhelming astrological cross-currents.")
-            challenges.add("Lacks a strong singular planetary catalyst; self-motivation is key here.")
+            opportunities.add("Clean slate in $resolvedName — no heavy planetary line bossing you around, so you hear your own mind clearly.")
+            opportunities.add("Room to set your own pace for work or rest without external chaos pulling you off course.")
+            challenges.add("Nobody hands you free adrenaline here; you have to supply your own spark and structure.")
         }
+
+        // Weave in the street-level city reality alongside the planetary line
+        opportunities.add("On the ground: ${cityReality.realLift}")
+        challenges.add("The real grind: ${cityReality.realGrit}")
 
         // Human Design analysis
         val (hdScore, hdText) = evaluateHumanDesign(lat, lon, hdType, hdAuthority, hdEnvironment)
 
         val summary = buildString {
+            append("$resolvedName ($overallResonance/100): ${cityReality.atmosphere} ")
             if (topInf != null && topInf.distanceKm <= 500.0) {
-                append("Dominated by the **${topInf.line.label}** (${topInf.orbRating}). ")
-                append(topInf.line.description).append(". ")
+                append("Your ${topInf.line.label} cuts right near town (${"%.0f".format(topInf.distanceKm)} km out), turning the dial up on $angleVibe. ")
+            } else if (topInf != null && topInf.distanceKm <= 850.0) {
+                append("Your ${topInf.line.label} hums in the background (${"%.0f".format(topInf.distanceKm)} km out), nudging $angleVibe without overwhelming you. ")
             } else {
-                append("Open cosmic terrain with gentle background astrological resonance. ")
+                append("No loud line dominates here, leaving the street-level vibe in the driver's seat. ")
             }
-            append("Primary vibration centers on **$dominantTheme** with an overall resonance score of **$overallResonance/100**.")
+            append("Strongest lane: $dominantTheme.")
         }
 
         return LocationReading(
@@ -334,12 +376,12 @@ object AstrocartographyEngine {
 
     private fun describeInfluence(line: AstroLine, distKm: Double): String {
         val angleDetail = when (line.angle) {
-            AngleType.MC -> "culminates at the Midheaven, amplifying public standing, professional ambition, and prestige"
-            AngleType.IC -> "activates the Imum Coeli, anchoring domestic sanctuaries, family security, and restorative solace"
-            AngleType.AC -> "rises on the Ascendant, invigorating physical vitality, outward radiance, and personal identity"
-            AngleType.DC -> "sets on the Descendant, attracting mirrored partnerships, romantic chemistry, and mutual contracts"
+            AngleType.MC -> "puts your work & reputation on blast (Career/MC) — people notice your moves fast"
+            AngleType.IC -> "hits your home-base nerve (Home/IC) — makes roots feel comforting or stirs deep family stuff"
+            AngleType.AC -> "amps up your aura the second you walk in (First-Impression/AC) — pure personal presence"
+            AngleType.DC -> "acts like a magnet for dating, partners & mirror-effect people (Relationships/DC)"
         }
-        return "${line.planet.displayName} $angleDetail (${"%.0f".format(distKm)} km from line)."
+        return "${line.planet.displayName} $angleDetail (${"%.0f".format(distKm)} km out)."
     }
 
     fun findNearestCity(lat: Double, lon: Double): CityLocation? {
@@ -369,49 +411,49 @@ object AstrocartographyEngine {
         val analysis = StringBuilder()
 
         if (!hdType.isNullOrBlank()) {
-            analysis.append("**$hdType Energy**: ")
+            analysis.append("**Your Battery Type ($hdType)**: ")
             when (hdType) {
                 "Projector" -> {
-                    analysis.append("In this environment, protect your energy reserves. Focus on places offering recognition and organic invitations rather than forcing initiation. ")
+                    analysis.append("Protect your battery here. Look for places and people that recognize your strengths and invite you in instead of forcing non-stop hustle. ")
                     baseScore += 5
                 }
                 "Generator", "Manifesting Generator" -> {
-                    analysis.append("This locale provides fertile ground for sacral response. Notice if the physical rhythm excites your gut response or drains your battery. ")
+                    analysis.append("Pay attention to your gut excitement here. When a neighborhood or project sparks a real 'yes!', your energy flows—if it drains you, don't force it. ")
                     baseScore += 8
                 }
                 "Manifestor" -> {
-                    analysis.append("Offers sovereign breathing room to initiate bold endeavors; remember to inform stakeholders to clear resistance. ")
+                    analysis.append("Great room to start bold ideas on your own terms—just give people a quick heads-up before switching plans so nobody gets caught off guard. ")
                     baseScore += 6
                 }
                 "Reflector" -> {
-                    analysis.append("Your energy reflects the health of this local community. Spend time in public squares and nature to sample the collective aura before deciding. ")
+                    analysis.append("You naturally pick up the mood of whatever crowd you're around. Hang out in local parks and cafes to see how the neighborhood actually feels before committing. ")
                     baseScore += 4
                 }
             }
         }
 
         if (!hdAuthority.isNullOrBlank()) {
-            analysis.append("\n**Authority Guidance ($hdAuthority)**: ")
+            analysis.append("\n**How You Best Decide ($hdAuthority)**: ")
             when (hdAuthority) {
-                "Emotional (Solar Plexus)" -> analysis.append("Avoid spontaneous relocation leases here; ride the emotional wave across highs and lows to reach neutral certainty.")
-                "Sacral" -> analysis.append("Listen for instant guttural sounds ('uh-huh' vs 'un-unh') when walking the neighborhood streets.")
-                "Splenic" -> analysis.append("Trust first-moment visceral sensations upon stepping off the transit or entering buildings.")
-                "Environmental / Mental" -> analysis.append("The physical space is your ultimate decision filter; test different venues to see which room unlocks clear thinking.")
-                else -> analysis.append("Align with your natural decision-making cadence before committing to travel or relocation.")
+                "Emotional (Solar Plexus)" -> analysis.append("Don't sign big leases or commit on the spot when you're super hyped or super stressed. Sleep on it through a few mood shifts until it feels calmly settled.")
+                "Sacral" -> analysis.append("Listen to your instant gut check ('uh-huh!' vs 'nope') as you walk around local streets.")
+                "Splenic" -> analysis.append("Trust your quiet first-second instinct the moment you land or step into a building.")
+                "Environmental / Mental" -> analysis.append("How a space feels matters most for your clarity—test different rooms and cafes to see where your mind feels sharpest.")
+                else -> analysis.append("Give yourself your usual breathing room before saying yes to major travel or moving plans.")
             }
         }
 
         if (!hdEnvironment.isNullOrBlank()) {
             val envMatch = hdEnvironment.equals(cityEnv, ignoreCase = true)
-            analysis.append("\n**Environment Alignment**: Your design craves **$hdEnvironment**, while this regional geography leans **$cityEnv**.")
+            analysis.append("\n**Space & Vibe Match**: You recharge best around **$hdEnvironment**, and this region feels a lot like **$cityEnv**.")
             if (envMatch) {
-                analysis.append(" ✨ **Harmonious environmental match!** This setting naturally soothes your nervous system.")
+                analysis.append(" ✨ **Natural environment match!** This backdrop should help your nervous system settle in faster.")
                 baseScore += 12
             } else {
-                analysis.append(" Seek out local micro-environments that mirror your $hdEnvironment preference (e.g. specialized rooms, tranquil nooks, or waterfront escapes).")
+                analysis.append(" Look for local pockets that bring in your $hdEnvironment vibe (like cozy side streets, quiet rooms, or water views).")
             }
         } else {
-            analysis.append("\n**Regional Vibe**: Naturally aligns with **$cityEnv** characteristics (${nearestCity?.description ?: "dynamic coastal landscapes"}).")
+            analysis.append("\n**Regional Vibe**: Naturally leans toward **$cityEnv** energy (${nearestCity?.description ?: "easygoing local scenery"}).")
         }
 
         return Pair(baseScore.coerceIn(50, 98), analysis.toString().trim())
@@ -638,54 +680,54 @@ object AstrocartographyEngine {
         val saturnYear = birthYear + 29
         val historicalLines = listOf(
             HistoricalPlanetaryLine(
-                eraLabel = "Natal Horizon Blueprint",
-                yearRange = "$birthYear • Birth Epoch",
+                eraLabel = "Day-One Birth Baseline",
+                yearRange = "$birthYear • Since Birth",
                 planet = p1,
                 angle = a1,
                 orbKmAtLocation = p1Dist,
                 intensity = (100 - (p1Dist / 12.0)).toInt().coerceIn(64, 98),
-                headline = "${p1.displayName} ${a1.code} Baseline Lock",
-                storySummary = "Since day one, your ${p1.displayName} line has hummed through ${reading.locationName} (${"%.0f".format(p1Dist)} km away). Whenever this region popped up in books, movies, or random daydreams, that was your natal ${p1.displayName} ${a1.displayName} waving hello."
+                headline = "${p1.displayName} ${a1.code} Baseline Line",
+                storySummary = "Since day one, your ${p1.displayName} line has run right near ${reading.locationName} (${"%.0f".format(p1Dist)} km away). Whenever this area caught your eye in movies or random daydreams, that was your ${p1.displayName} ${a1.displayName} connection waving hello."
             ),
             HistoricalPlanetaryLine(
-                eraLabel = "Second Jupiter Return Arc",
+                eraLabel = "Big Growth & Luck Cycle",
                 yearRange = "$jupiterYear–${jupiterYear + 1}",
                 planet = jupiterLine.first.planet,
                 angle = jupiterLine.first.angle,
                 orbKmAtLocation = jupiterLine.second,
                 intensity = 89,
-                headline = "Expansion & Lucky Doorway Cycle",
-                storySummary = "Jupiter swept back across its natal track and spotlighted your ${jupiterLine.first.label} meridian here. Even from afar, this chapter planted mentors, wanderlust, or career luck tied to this longitude."
+                headline = "Expansion & Lucky Doorway Chapter",
+                storySummary = "Around age 24, Jupiter completed a full trip back to where it was when you were born—lighting up your ${jupiterLine.first.label} line here and sparking wanderlust, mentors, or lucky breaks tied to this part of the map."
             ),
             HistoricalPlanetaryLine(
-                eraLabel = "Venusian Progressed Bloom",
+                eraLabel = "Heart & Taste Shift",
                 yearRange = "2021–2022",
                 planet = venusLine.first.planet,
                 angle = venusLine.first.angle,
                 orbKmAtLocation = venusLine.second,
                 intensity = 84,
-                headline = "Taste, Aesthetics & Heart Shift",
-                storySummary = "Your progressed Moon harmonized with ${venusLine.first.label} (${"%.0f".format(venusLine.second)} km orb), subtly magnetizing your visual taste, creative playlists, and relationship standards toward this vibe."
+                headline = "Taste, Aesthetics & Relationship Glow",
+                storySummary = "Slow-moving sky cycles synced up with your ${venusLine.first.label} line (${"%.0f".format(venusLine.second)} km away), quietly shaping what kind of aesthetic, lifestyle, and relationships feel magnetic to you here."
             ),
             HistoricalPlanetaryLine(
-                eraLabel = "Saturn Reality Check",
+                eraLabel = "Grown-Up Reality Check",
                 yearRange = "$saturnYear–${saturnYear + 1}",
                 planet = saturnLine.first.planet,
                 angle = saturnLine.first.angle,
                 orbKmAtLocation = saturnLine.second,
                 intensity = 78,
-                headline = "Roots, Boundaries & Legacy Test",
-                storySummary = "Saturn's historical transit across your ${saturnLine.first.label} line asked the grown-up questions: 'Does this city actually match my long-term lifestyle, budget, and nervous system?' It cleared out distractions."
+                headline = "Roots, Boundaries & Long-Term Fit",
+                storySummary = "Saturn's reality-check cycle near your ${saturnLine.first.label} line asks the practical questions: 'Does this place actually fit my budget, routine, and peace of mind?' It clears out distractions."
             ),
             HistoricalPlanetaryLine(
-                eraLabel = "Outer-Planet Collective Shift",
+                eraLabel = "Big Recent Vibe Shift",
                 yearRange = "2024–2025",
                 planet = outerLine.first.planet,
                 angle = outerLine.first.angle,
                 orbKmAtLocation = outerLine.second,
                 intensity = 92,
-                headline = "${outerLine.first.planet.displayName} Awakening Frequency",
-                storySummary = "Over the last two years, slow outer-planet transits electrified your ${outerLine.first.label} axis here—turning ${reading.locationName} from a cool pin on a map into an active cosmic chapter."
+                headline = "${outerLine.first.planet.displayName} Fresh Chapter Energy",
+                storySummary = "Over the last couple years, slow outer planets woke up your ${outerLine.first.label} line here—turning ${reading.locationName} from a cool pin on the map into a place you actually feel called to explore."
             )
         )
 
@@ -840,12 +882,15 @@ object AstrocartographyEngine {
             )
         }
 
+        val cityReality = CityVibeRealityEngine.cityRealityFor(reading.locationName, nearestCity?.environmentType)
         val brunchVerdict = buildString {
-            append("Here's the brunch-table tea on ${reading.locationName} for your ${chart.placements.first().sign.displayName} Sun & ${chart.risingSign.displayName} Rising: ")
+            append("The real deal on ${reading.locationName} (${reading.overallResonanceScore}/100) for your ${chart.placements.first().sign.displayName} Sun & ${chart.risingSign.displayName} Rising: ")
             if (dom1 != null) {
-                append("your ${dom1.line.label} energy sets the main tone (${reading.overallResonanceScore}/100 vibe check). ")
+                append("Your ${dom1.line.label} (${"%.0f".format(dom1.distanceKm)} km) sets the mood — ")
             }
-            append("Lean into ${reading.dominantTheme.lowercase()} while protecting your ${chart.humanDesignType} energy cadence.")
+            append("The Lift: ${cityReality.realLift} ")
+            append("The Grit: ${cityReality.realGrit} ")
+            append("As a ${chart.humanDesignType}, lean into ${reading.dominantTheme.lowercase()} and pace your battery.")
         }
 
         return DetailedLocationProfile(
@@ -856,6 +901,28 @@ object AstrocartographyEngine {
             positiveInfluences = positiveInfluences,
             negativeInfluences = negativeInfluences,
             brunchVerdict = brunchVerdict
+        )
+    }
+
+    fun compareCitiesRealDeal(
+        cityAInput: String,
+        cityBInput: String,
+        chartOffsetDeg: Double,
+        userProfile: com.example.data.model.UserProfile?,
+        latA: Double? = null,
+        lonA: Double? = null,
+        latB: Double? = null,
+        lonB: Double? = null
+    ): CityComparisonBreakdown {
+        return CityVibeRealityEngine.compareCitiesRealDeal(
+            cityAInput = cityAInput,
+            cityBInput = cityBInput,
+            chartOffsetDeg = chartOffsetDeg,
+            userProfile = userProfile,
+            latA = latA,
+            lonA = lonA,
+            latB = latB,
+            lonB = lonB
         )
     }
 }

@@ -5,8 +5,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -17,6 +20,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.model.AppFeedbackReview
@@ -279,7 +283,12 @@ fun CommunityReviewsSheet(
                 Text("Leave Live Feedback", color = TextWhite, fontWeight = FontWeight.Bold, fontSize = 18.sp)
             },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(
+                    modifier = Modifier
+                        .verticalScroll(rememberScrollState())
+                        .imePadding(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
                     Text("Share how your astrocartography and Human Design reading guided your travel or relocation plans.", color = TextMuted, fontSize = 12.sp)
 
                     // Star Rating Picker
@@ -304,6 +313,7 @@ fun CommunityReviewsSheet(
                         onValueChange = { inputName = it },
                         label = { Text("Your Name or Star Sign") },
                         singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = GoldPrimary,
                             unfocusedBorderColor = CosmicBorder
@@ -317,6 +327,7 @@ fun CommunityReviewsSheet(
                         label = { Text("Favorite / Inquired Location (Optional)") },
                         placeholder = { Text("e.g. Kyoto, Lisbon, Sedona...") },
                         singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = GoldPrimary,
                             unfocusedBorderColor = CosmicBorder

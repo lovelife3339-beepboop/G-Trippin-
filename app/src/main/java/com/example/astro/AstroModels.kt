@@ -88,22 +88,22 @@ enum class HumanDesignType(val displayName: String, val strategy: String, val si
 }
 
 enum class HumanDesignAuthority(val displayName: String, val decisionMethod: String) {
-    EMOTIONAL("Emotional (Solar Plexus)", "Sleep on big decisions; no truth in the now; wait for the emotional wave to settle"),
-    SACRAL("Sacral", "Instant guttural sounds (uh-huh for yes, un-unh for no); bodily response in the moment"),
-    SPLENIC("Splenic", "Immediate instinctive intuition and body warning bell; subtle, only whispers once"),
-    EGO("Ego / Heart", "What does your heart truly want? Do you have the willpower and energy to commit?"),
-    SELF_PROJECTED("Self-Projected", "Talk through choices with a sounding board to hear what your own voice says"),
-    ENVIRONMENTAL("Environmental / Mental", "Evaluate how different physical spaces feel; let the environment provide clarity"),
-    LUNAR("Lunar", "Sample the location over a full 28-day Moon transit to experience all energies")
+    EMOTIONAL("Emotional (Solar Plexus)", "Sleep on big decisions across good and low moods—never decide purely in the moment"),
+    SACRAL("Sacral", "Trust your immediate gut reaction ('uh-huh' for yes, 'nope' for no) right in the moment"),
+    SPLENIC("Splenic", "Trust your quiet first-second body instinct about what feels safe and right"),
+    EGO("Ego / Heart", "Check what your heart genuinely wants and whether you truly have the drive to commit"),
+    SELF_PROJECTED("Self-Projected", "Talk choices out loud with a friend to hear the excitement or hesitation in your own voice"),
+    ENVIRONMENTAL("Environmental / Mental", "Notice how different rooms and spaces make your mind feel before choosing"),
+    LUNAR("Lunar", "Give big life choices about a month (28 days) to feel them out from every angle")
 }
 
 enum class HumanDesignEnvironment(val displayName: String, val idealSetting: String, val cityVibe: String) {
-    CAVES("Caves", "Protected, secure spaces with controlled entry, cozy enclaves, private sanctuaries", "Historic quiet quarters, private courtyards, cozy lofts"),
-    MARKETS("Markets", "Bustling commerce hubs, lively bazaars, continuous trade and diverse encounters", "Major financial centers, vibrant trade capitals, lively pedestrian districts"),
-    KITCHENS("Kitchens", "Workshops, transformation labs, creative cooking/design spaces where raw ingredients turn into craft", "Makerspaces, artisan districts, tech hubs, culinary cities"),
-    MOUNTAINS("Mountains", "High elevation, expansive vistas, crisp thin air, vantage points above the fray", "Alpine towns, hillside retreats, high plateaus, rooftop living"),
-    VALLEYS("Valleys", "Sunken green topography, lush river basins, acoustic warmth, ground-level buzz", "River valley capitals, enclosed basin cities, lush garden towns"),
-    SHORES("Shores", "Coastlines, beaches, ocean frontiers, lakefronts, dynamic boundary between land and water", "Harbor ports, coastal beach havens, island capitals, oceanfront promenades")
+    CAVES("Caves", "Cozy, tucked-away spots with your back protected and fewer distractions", "Quiet historic alleys, private courtyards, cozy nooks"),
+    MARKETS("Markets", "Lively, social hubs full of variety, shops, and interesting people", "Bustling downtown districts, vibrant markets, walkable plazas"),
+    KITCHENS("Kitchens", "Hands-on creative spaces where ideas and projects come to life", "Artisan studios, lively food halls, creative hubs"),
+    MOUNTAINS("Mountains", "High-up spots with fresh air and wide open views above the noise", "Hillside towns, rooftop terraces, high-elevation retreats"),
+    VALLEYS("Valleys", "Lush, grounded neighborhoods down in the heart of everyday life", "Tree-lined river towns, garden neighborhoods, warm plazas"),
+    SHORES("Shores", "Spots near water—beaches, rivers, lakes, and breezy coastlines", "Coastal boardwalks, harbor towns, island escapes")
 }
 
 data class PlanetaryTransitEvent(
@@ -165,3 +165,21 @@ data class DetailedLocationProfile(
     val negativeInfluences: List<BirthChartLocationInfluence>,
     val brunchVerdict: String
 )
+
+data class CitySideTake(
+    val cityName: String,
+    val reading: LocationReading,
+    val topLineLabel: String,
+    val cityVibeLine: String,
+    val liftSummary: String,
+    val gritSummary: String,
+    val bestForLabel: String
+)
+
+data class CityComparisonBreakdown(
+    val cityA: CitySideTake,
+    val cityB: CitySideTake,
+    val realDealHeadline: String,
+    val bottomLineVerdict: String
+)
+

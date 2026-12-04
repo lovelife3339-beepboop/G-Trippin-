@@ -50,11 +50,11 @@ enum class ChartAspect(
     val colorHex: Long,
     val brunchMeaning: String
 ) {
-    CONJUNCTION("Conjunction", 0.0, 8.0, 0xFFFFD700, "Power duo: Blending energies like cold brew and oat milk."),
-    SEXTILE("Sextile", 60.0, 5.0, 0xFF10B981, "Smooth banter: Easy teamwork and pleasant serendipity."),
-    SQUARE("Square", 90.0, 7.0, 0xFFEF4444, "Spicy spark: Tension that pushes you out of your comfort zone into greatness."),
-    TRINE("Trine", 120.0, 8.0, 0xFF3B82F6, "Golden flow: Pure cosmic luck where things just click effortlessly."),
-    OPPOSITION("Opposition", 180.0, 8.0, 0xFFA855F7, "Mirror check: Balancing two strong sides like hustle vs self-care.")
+    CONJUNCTION("Conjunction", 0.0, 8.0, 0xFFFFD700, "Team-up: These two parts of you blend right together and boost each other."),
+    SEXTILE("Sextile", 60.0, 5.0, 0xFF10B981, "Easy teamwork: These two sides naturally back each other up and bring lucky openings."),
+    SQUARE("Square", 90.0, 7.0, 0xFFEF4444, "Creative tension: A healthy push-and-pull that challenges you to grow."),
+    TRINE("Trine", 120.0, 8.0, 0xFF3B82F6, "Smooth flow: Natural chemistry where things click with very little effort."),
+    OPPOSITION("Opposition", 180.0, 8.0, 0xFFA855F7, "Balancing act: Two strong traits pulling opposite ways until you find a sweet middle ground.")
 }
 
 data class PlanetaryPlacement(
@@ -1173,9 +1173,9 @@ object BirthChartCalculator {
                 for (asp in ChartAspect.entries) {
                     if (abs(diff - asp.angleDeg) <= asp.orbDeg) {
                         val isAngular = p1.house in setOf(1, 4, 7, 10) || p2.house in setOf(1, 4, 7, 10)
-                        val angularTag = if (isAngular) "Angular powerhouse in ${houseSystem.displayName} Houses" else "${houseSystem.displayName} Houses"
-                        val houseCtx = "H${p1.house} ↔ H${p2.house} ($angularTag)"
-                        val brunchDesc = "${p1.planet.displayName} in ${p1.sign.displayName} (House ${p1.house}) forms a ${asp.displayName} with ${p2.planet.displayName} in ${p2.sign.displayName} (House ${p2.house}). ${asp.brunchMeaning}"
+                        val angularTag = if (isAngular) "Major life focus • ${houseSystem.displayName} houses" else "${houseSystem.displayName} houses"
+                        val houseCtx = "Life Area ${p1.house} ↔ ${p2.house} ($angularTag)"
+                        val brunchDesc = "Your ${p1.planet.displayName} (${p1.sign.displayName}, House ${p1.house}) teams up with your ${p2.planet.displayName} (${p2.sign.displayName}, House ${p2.house}) in a ${asp.displayName.lowercase()}. ${asp.brunchMeaning}"
                         aspects.add(
                             ChartAspectLink(
                                 planet1 = p1.planet,
@@ -1198,8 +1198,8 @@ object BirthChartCalculator {
         // 5b. Calculate Aspects between Planets and the Ascendant (Rising) & Midheaven (MC)
         val angleAspects = mutableListOf<AngleAspectLink>()
         val chartAngles = listOf(
-            Triple("Ascendant (Rising)", "AC", ascendantDeg),
-            Triple("Midheaven (MC)", "MC", midheavenDeg)
+            Triple("Rising (First Impression)", "AC", ascendantDeg),
+            Triple("Midheaven (Career & Public Path)", "MC", midheavenDeg)
         )
         for (p in placements) {
             for ((angleName, angleShort, angleDeg) in chartAngles) {
@@ -1209,11 +1209,16 @@ object BirthChartCalculator {
                     val orb = abs(diff - asp.angleDeg)
                     if (orb <= asp.orbDeg.coerceAtMost(6.0)) {
                         val angleTarget = when {
-                            angleShort == "AC" && asp == ChartAspect.OPPOSITION -> "Descendant (DC)"
-                            angleShort == "MC" && asp == ChartAspect.OPPOSITION -> "Imum Coeli (IC)"
+                            angleShort == "AC" && asp == ChartAspect.OPPOSITION -> "Descendant (Relationships)"
+                            angleShort == "MC" && asp == ChartAspect.OPPOSITION -> "IC (Home & Family Roots)"
                             else -> angleName
                         }
-                        val desc = "${p.planet.displayName} in ${p.sign.displayName} (H${p.house}) forms a ${asp.displayName} (${"%.1f".format(orb)}° orb) to your $angleTarget."
+                        val strengthLabel = when {
+                            orb < 1.5 -> "super close match"
+                            orb < 3.5 -> "strong link"
+                            else -> "gentle link"
+                        }
+                        val desc = "Your ${p.planet.displayName} (${p.sign.displayName}, House ${p.house}) has a $strengthLabel (${"%.1f".format(orb)}° apart) to your $angleTarget. ${asp.brunchMeaning}"
                         angleAspects.add(
                             AngleAspectLink(
                                 planet = p.planet,
@@ -1254,11 +1259,11 @@ object BirthChartCalculator {
         val moonP = placements.first { it.planet == PlanetType.MOON }
 
         val overallSummary = """
-            ✨ Welcome to your cosmic brunch breakdown (${houseSystem.displayName} Houses • $tzId)! 
-            You are a ${sunP.sign.displayName} Sun (${"%.1f".format(sunP.degreeInSign)}°, House ${sunP.house}), ${moonP.sign.displayName} Moon (${"%.1f".format(moonP.degreeInSign)}°, House ${moonP.house}), and ${risingSign.displayName} Rising (${"%.1f".format(ascendantDeg % 30.0)}°).
-            At your core, your ${sunP.sign.displayName} energy drives what excites you, while your ${moonP.sign.displayName} Moon is your private comfort zone when you unwind.
-            Your ${risingSign.displayName} Ascendant is the magnetic first impression people get from you across the room!
-            In Human Design, you operate as a $finalType with $finalAuthority Authority ($finalProfile Profile).
+            ✨ Here's your chart in plain English (${houseSystem.displayName} houses • $tzId):
+            • Core Personality (Sun): ${sunP.sign.displayName} (${"%.1f".format(sunP.degreeInSign)}°, House ${sunP.house}) — what drives you and lights you up.
+            • Inner Feelings (Moon): ${moonP.sign.displayName} (${"%.1f".format(moonP.degreeInSign)}°, House ${moonP.house}) — how you unwind and feel comfortable.
+            • First Impression (Rising): ${risingSign.displayName} (${"%.1f".format(ascendantDeg % 30.0)}°) — the natural vibe people pick up when you walk into a room.
+            In Human Design, you're a $finalType with $finalAuthority decisions ($finalProfile style).
         """.trimIndent()
 
         return CalculatedBirthChart(
@@ -1653,15 +1658,15 @@ object BirthChartCalculator {
     private fun buildTypeBrunchParagraph(type: String, environment: String): String {
         return when {
             type.contains("Manifesting Generator", ignoreCase = true) ->
-                "You're the multitasking superstar! Basically, you have 14 browser tabs open in your mind, three creative projects on the go, and unlimited battery life when doing what you love. Your rule: If your gut doesn't say an immediate 'HELL YES', say no without guilt. You thrive in fast-paced vibrant spaces like $environment!"
+                "You're the quick-moving multitasker! You love having a few fun projects going at once and have plenty of energy when you actually care about what you're doing. Simple rule: if your gut isn't a clear 'yes,' skip it without guilt. You recharge best around lively $environment energy."
             type.contains("Generator", ignoreCase = true) ->
-                "You are the master builder! You have a steady engine of pure vitality and magnetic satisfaction. When you do work that genuinely lights you up, people can't help but notice. Listen to your gut grunts ('uh-huh' vs 'un-un')—your body knows the answer before your brain even finishes analyzing it."
+                "You're a natural steady builder! When you spend time on work and plans that genuinely excite you, your energy feels endless and people feel your warmth. Pay attention to your instant gut reactions ('uh-huh' vs 'nope')—your body usually knows before your brain finishes overthinking."
             type.contains("Projector", ignoreCase = true) ->
-                "You are the visionary CEO and wise advisor! You don't need to hustle 24/7 like a machine—your superpower is seeing how systems and people work best. Wait for people to invite and recognize your brilliance rather than forcing unsolicited advice. Rest without guilt; your insight is worth ten people's physical labor."
+                "You're the big-picture guide! You aren't wired to grind nonstop all day—your gift is spotting smarter ways for people and projects to click. Save your best advice for people who actually invite and appreciate it, and take real breaks without guilt."
             type.contains("Manifestor", ignoreCase = true) ->
-                "You are the spark plug of the universe! You get wild flashes of inspiration and are here to initiate movements and set things in motion. Just give people a quick heads-up ('Hey, I'm heading to Paris next week!') so they don't get startled by your sudden moves."
+                "You're the natural starter! Fresh ideas hit you in bursts and you're meant to kick things off independently. Just send people a quick heads-up ('Hey, I'm planning a trip next week!') so nobody feels caught off guard or gets in your way."
             else ->
-                "You are the rare celestial mirror! You sample the emotional weather of everyone around you. Take your time with decisions (sleep on them through a full 28-day lunar cycle). Your gift is knowing exactly who is genuine and which places have good vibes."
+                "You're a rare vibe-reader! You naturally mirror the mood of whoever you're around and notice what's actually genuine in a room. Give big choices about a month (one full Moon cycle) before locking things in."
         }
     }
 
@@ -1756,37 +1761,37 @@ object BirthChartCalculator {
             typeIndex < 35 -> Tuple5(
                 "Generator",
                 "Sacral",
-                "To Respond (Listen to your gut sounds before committing)",
-                "Frustration (Feeling stuck or forced)",
-                "Satisfaction (Pure vitality in doing what you love)"
+                "Wait & Respond (Say yes only when your gut actually perks up)",
+                "Frustrated (Feeling stuck in chores you only said yes to out of guilt)",
+                "Satisfied (Happily tired from spending energy on things you love)"
             )
             typeIndex < 68 -> Tuple5(
                 "Manifesting Generator",
                 "Sacral",
-                "To Respond, then Inform (Move fast, pivot freely, give a quick heads-up)",
-                "Frustration & Impatience (When people lag behind)",
-                "Satisfaction & Peace (Finishing what excites you)"
+                "Respond & Give a Heads-Up (Follow your gut, move fast, pivot freely)",
+                "Frustrated & Snappy (Feeling boxed into slow step-by-step routines)",
+                "Satisfied & Free (Loving variety and skipping boring busywork)"
             )
             typeIndex < 89 -> Tuple5(
                 "Projector",
                 "Splenic",
-                "Wait for the Recognition & Invitation (Never force advice over brunch)",
-                "Bitterness & Burnout (Feeling unappreciated)",
-                "Success & Sweet Recognition (Guiding the collective effortlessly)"
+                "Wait for Recognition & an Invitation (Save big advice for when people ask)",
+                "Bitter & Burned Out (Overworking or feeling overlooked)",
+                "Successful & Seen (Appreciated for your smart perspective without grinding)"
             )
             typeIndex < 98 -> Tuple5(
                 "Manifestor",
                 "Emotional (Solar Plexus)",
-                "To Inform (Announce your bold moves before you initiate)",
-                "Anger & Control (When others try to manage you)",
-                "Peace & Uninhibited Flow (Doing what you were inspired to start)"
+                "Give a Quick Heads-Up (Let people know before making big moves)",
+                "Angry & Boxed In (Feeling controlled or slowed down)",
+                "Peaceful (Moving freely and starting things on your own terms)"
             )
             else -> Tuple5(
                 "Reflector",
                 "Lunar",
-                "Wait a Full 28-Day Lunar Cycle (Sample the vibes without rushing)",
-                "Disappointment (When environments lack magic)",
-                "Surprise & Cosmic Wonder (Finding genuinely soulful spaces)"
+                "Take About a Month (28 Days) (Try on big choices across different moods)",
+                "Disappointed (Stuck in dull routines or stressful rooms)",
+                "Surprised & Delighted (Finding places and people that feel genuinely alive)"
             )
         }
 
@@ -1815,31 +1820,15 @@ object BirthChartCalculator {
         val environment = environments[(localSeed / 7) % environments.size]
 
         // 8. Plain-English Brunch Breakdown
-        val brunchBreakdown = when (type) {
-            "Manifesting Generator" -> """
-                You're the multitasking superstar! Basically, you have 14 browser tabs open in your mind, three creative projects on the go, and unlimited battery life when doing what you love. Your rule: If your gut doesn't say an immediate 'HELL YES', say no without guilt. You thrive in fast-paced vibrant spaces like $environment!
-            """.trimIndent()
-            "Generator" -> """
-                You are the master builder! You have a steady engine of pure vitality and magnetic satisfaction. When you do work that genuinely lights you up, people can't help but notice. Listen to your gut grunts ('uh-huh' vs 'un-un')—your body knows the answer before your brain even finishes analyzing it.
-            """.trimIndent()
-            "Projector" -> """
-                You are the visionary CEO and wise advisor! You don't need to hustle 24/7 like a machine—your superpower is seeing how systems and people work best. Wait for people to invite and recognize your brilliance rather than forcing unsolicited advice. Rest without guilt; your insight is worth ten people's physical labor.
-            """.trimIndent()
-            "Manifestor" -> """
-                You are the spark plug of the universe! You get wild flashes of inspiration and are here to initiate movements and set things in motion. Just give people a quick heads-up ('Hey, I'm heading to Paris next week!') so they don't get startled by your sudden moves.
-            """.trimIndent()
-            else -> """
-                You are the rare celestial mirror! You sample the emotional weather of everyone around you. Take your time with decisions (sleep on them through a full 28-day lunar cycle). Your gift is knowing exactly who is genuine and which places have good vibes.
-            """.trimIndent()
-        }
+        val brunchBreakdown = buildTypeBrunchParagraph(type, environment)
 
         val integrationExplanation = """
-            📍 Birth Location: $birthCity (${"%.4f".format(lat)}°, ${"%.4f".format(lon)}°)
-            ⏰ Exact Local Time: $birthTime on $birthDate
-            ☀️ Conscious Sun: Gate $cGate (Line $cLine)
-            🌙 Design Sun: Gate $dGate (Line $dLine)
-            🔮 Ascendant Angle: ${"%.1f".format(ascendantDeg)}°
-            Your birth date set your Sun at Gate $cGate, while your exact birth time in $birthCity rotated your local horizon to calibrate your Conscious and Design lines into the $profile Profile, defining your $type energy dynamics!
+            📍 Born in: $birthCity (${"%.4f".format(lat)}°, ${"%.4f".format(lon)}°)
+            ⏰ Birth Time: $birthTime on $birthDate
+            ☀️ Conscious Personality Gate: #$cGate (Style $cLine)
+            🌙 Instinctive Body Gate: #$dGate (Style $dLine)
+            ✨ First-Impression Horizon: ${"%.1f".format(ascendantDeg)}°
+            In plain terms: your birth date sets your conscious strengths, while your exact time and city rotated the sky to shape your $profile personality style and $type energy!
         """.trimIndent()
 
         return HumanDesignChartResult(
@@ -1874,75 +1863,89 @@ object BirthChartCalculator {
     )
 
     private fun getBrunchPlanetProfile(planet: PlanetType, sign: ZodiacSign, house: Int): PlanetProfile {
+        val houseTopic = when (house) {
+            1 -> "style, confidence & fresh starts"
+            2 -> "money, comfort & self-worth"
+            3 -> "daily chats, writing & short trips"
+            4 -> "home, family & feeling safe"
+            5 -> "romance, fun & creative hobbies"
+            6 -> "daily routines, health & work habits"
+            7 -> "dating, close partners & besties"
+            8 -> "deep trust, shared finances & big resets"
+            9 -> "travel, learning & big life beliefs"
+            10 -> "career goals, reputation & public life"
+            11 -> "friend groups, community & big dreams"
+            else -> "quiet rest, intuition & behind-the-scenes recharging"
+        }
         return when (planet) {
             PlanetType.SUN -> PlanetProfile(
-                title = "Your Core Soul Fuel & Vitality",
-                explanation = "Your Sun is chilling in ${sign.displayName} (House $house). This is what gets you out of bed smiling. When you're in an environment that honors your ${sign.displayName} nature, you radiate confidence like good lighting on golden hour.",
-                line = "Sun Midheaven (MC) / Ascendant (AC)",
-                vibe = "Radiant recognition, feeling fully seen, leadership glow-up",
+                title = "Your Core Personality & What Lights You Up",
+                explanation = "Your Sun is in ${sign.displayName} in House $house ($houseTopic). This is your main battery—what makes you feel most alive and confident when life gives you room to be yourself.",
+                line = "Career Path (MC) / First Impression (AC)",
+                vibe = "Confidence boost, feeling seen, natural warmth",
                 destinations = listOf("Lisbon", "Honolulu", "Barcelona", "Sydney")
             )
             PlanetType.MOON -> PlanetProfile(
-                title = "Your Emotional Cravings & Sunday Reset",
-                explanation = "Your Moon is cozied up in ${sign.displayName} (House $house). This is how you recharge when the world gets loud. You need emotional safety, comfort food, and people who let you be messy and authentic without judging.",
-                line = "Moon Imum Coeli (IC)",
-                vibe = "Soul-level sanctuary, emotional healing, restorative nesting",
+                title = "Your Inner Feelings & How You Unwind",
+                explanation = "Your Moon sits in ${sign.displayName} in House $house ($houseTopic). This shows what you actually need when the day gets loud—comfort food, emotional safety, and people you can relax around.",
+                line = "Home & Sanctuary (IC)",
+                vibe = "Cozy reset, emotional safety, feeling right at home",
                 destinations = listOf("Sedona", "Bali (Ubud)", "Kyoto", "Vancouver")
             )
             PlanetType.MERCURY -> PlanetProfile(
-                title = "How Your Mind Works & How You Spill the Tea",
-                explanation = "Mercury is in ${sign.displayName} (House $house). This is your communication wavelength. Whether you text in full paragraphs, send 8-minute voice notes, or brainstorm million-dollar ideas over matcha, this explains your conversational style.",
-                line = "Mercury Midheaven (MC) / Ascendant (AC)",
-                vibe = "Brisk networking, writing flow, creative brainstorming",
+                title = "How You Think, Text & Share Ideas",
+                explanation = "Mercury is in ${sign.displayName} in House $house ($houseTopic). This is your everyday brain wiring—how you solve problems, joke around, text friends, and learn new things fast.",
+                line = "Career Path (MC) / First Impression (AC)",
+                vibe = "Great conversations, quick learning, writing & idea flow",
                 destinations = listOf("New York", "London", "Tokyo", "Berlin")
             )
             PlanetType.VENUS -> PlanetProfile(
-                title = "Your Flirting Style, Aesthetics & What You Love",
-                explanation = "Venus is in ${sign.displayName} (House $house). This is your love language, your design obsession, and how you attract abundance. You fall in love with art, beauty, and people who appreciate good taste.",
-                line = "Venus Ascendant (AC) / Descendant (DC)",
-                vibe = "Artistic magnetism, sweet romance, effortless luxury",
+                title = "Your Love Language, Taste & What Attracts You",
+                explanation = "Venus is in ${sign.displayName} in House $house ($houseTopic). This covers romance, what makes a space look gorgeous to you, how you show affection, and what feels like effortless joy.",
+                line = "First Impression (AC) / Relationships (DC)",
+                vibe = "Sweet romance, great aesthetics, easy social charm",
                 destinations = listOf("Florence", "Paris", "Vienna", "Rio de Janeiro")
             )
             PlanetType.MARS -> PlanetProfile(
-                title = "Your Drive, Ambition & How You Get What You Want",
-                explanation = "Mars is fired up in ${sign.displayName} (House $house). This is your courage and physical motor. When you want something, this is the energy you channel to smash your workout, pitch that client, or stand your ground.",
-                line = "Mars Midheaven (MC) / Ascendant (AC)",
-                vibe = "High-octane hustle, fierce athletic endurance, bold moves",
+                title = "Your Drive, Motivation & Go-Getter Energy",
+                explanation = "Mars is in ${sign.displayName} in House $house ($houseTopic). This is your gas pedal—how you chase goals, handle stress or workouts, and stand up for what you want.",
+                line = "Career Path (MC) / First Impression (AC)",
+                vibe = "Bold action, physical energy, getting big things done",
                 destinations = listOf("Seoul", "Chicago", "Buenos Aires", "Dubai")
             )
             PlanetType.JUPITER -> PlanetProfile(
-                title = "Where Cosmic Luck & Free Drinks Find You",
-                explanation = "Jupiter is expanding in ${sign.displayName} (House $house). This is your personal luck cheat code! Where Jupiter lands in your chart is where the universe hands you extra opportunities, wise mentors, and effortless growth.",
-                line = "Jupiter Midheaven (MC) / Imum Coeli (IC)",
-                vibe = "Wealth multiplication, scholarly breakthroughs, spiritual joy",
+                title = "Where Good Luck & Big Opportunities Show Up",
+                explanation = "Jupiter is in ${sign.displayName} in House $house ($houseTopic). Think of Jupiter as your built-in lucky break—this area of life brings helpful people, growth, and pleasant surprises.",
+                line = "Career Path (MC) / Home Sanctuary (IC)",
+                vibe = "Lucky timing, growth, helpful mentors & big trips",
                 destinations = listOf("Kyoto", "Singapore", "San Francisco", "Zurich")
             )
             PlanetType.SATURN -> PlanetProfile(
-                title = "The Stern Life Coach Reminding You to Build Long-Term",
-                explanation = "Saturn is keeping it real in ${sign.displayName} (House $house). Think of Saturn as that brutally honest best friend who says 'Drink some water and set a budget.' It tests you so you build things that last forever.",
-                line = "Saturn Midheaven (MC)",
-                vibe = "Professional mastery, discipline, rock-solid reputation",
+                title = "Your Long-Term Growth & Life Lessons",
+                explanation = "Saturn is in ${sign.displayName} in House $house ($houseTopic). Like a tough-but-caring coach, Saturn makes you work a little harder here early on so you end up rock-solid and proud long-term.",
+                line = "Career Path (MC)",
+                vibe = "Long-term payoff, real skills, solid stability",
                 destinations = listOf("London", "Zurich", "Prague", "Edinburgh")
             )
             PlanetType.URANUS -> PlanetProfile(
-                title = "Your Inner Rebel & Eureka Moments",
-                explanation = "Uranus is sparking in ${sign.displayName} (House $house). This is where you refuse to do things the boring way. It sparks lightning-bolt ideas and urges you to reinvent yourself completely.",
-                line = "Uranus Midheaven (MC) / Ascendant (AC)",
-                vibe = "Radical freedom, startup innovation, cutting-edge art",
+                title = "Your Independent Streak & Fresh Ideas",
+                explanation = "Uranus is in ${sign.displayName} in House $house ($houseTopic). This is where you hate boring rules and thrive when doing things your own original way.",
+                line = "Career Path (MC) / First Impression (AC)",
+                vibe = "Fresh freedom, creative breakthroughs, authentic living",
                 destinations = listOf("Reykjavik", "Berlin", "San Francisco", "Tokyo")
             )
             PlanetType.NEPTUNE -> PlanetProfile(
-                title = "Your Intuitive Imagination & Mystical Vibe",
-                explanation = "Neptune is swimming in ${sign.displayName} (House $house). This is your connection to music, dreams, photography, and spiritual frequency. It helps you see poetry in everyday moments.",
-                line = "Neptune Ascendant (AC) / Imum Coeli (IC)",
-                vibe = "Spiritual transcendence, cinematic creativity, dream yoga",
+                title = "Your Imagination, Empathy & Creative Dreams",
+                explanation = "Neptune is in ${sign.displayName} in House $house ($houseTopic). This feeds your daydreaming, art, music, and gut empathy for picking up on unspoken feelings.",
+                line = "First Impression (AC) / Home Sanctuary (IC)",
+                vibe = "Creative inspiration, peaceful intuition, artistic spark",
                 destinations = listOf("Bali (Ubud)", "Paris", "Amsterdam", "Chiang Mai")
             )
             PlanetType.PLUTO -> PlanetProfile(
-                title = "Your Phoenix Rebirth & Personal Magnetism",
-                explanation = "Pluto is digging deep in ${sign.displayName} (House $house). This is where you shed old versions of yourself and rise from the ashes stronger, wiser, and totally unfazed by small talk.",
-                line = "Pluto Midheaven (MC) / Ascendant (AC)",
-                vibe = "Psychological depth, profound transformation, raw empowerment",
+                title = "Your Deep Resilience & Big Glow-Ups",
+                explanation = "Pluto is in ${sign.displayName} in House $house ($houseTopic). Whenever life chapters end and stronger ones begin here, you come out way wiser and unshakably real.",
+                line = "Career Path (MC) / First Impression (AC)",
+                vibe = "Deep confidence, real honesty, fresh chapters",
                 destinations = listOf("Cusco", "Cairo", "Marrakech", "Mexico City")
             )
         }

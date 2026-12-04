@@ -8,18 +8,26 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.astro.BirthChartCalculator
@@ -31,6 +39,7 @@ import com.example.data.model.UserProfile
 import com.example.data.remote.GeocodingService
 import com.example.ui.theme.*
 import com.example.util.TripExportEngine
+import com.example.util.rememberDeviceGpsRequester
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -54,19 +63,38 @@ fun FriendCompatibilitySheet(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
+    val focusManager = LocalFocusManager.current
     val coroutineScope = rememberCoroutineScope()
-    var selectedFriendId by remember(friends) { mutableStateOf(friends.firstOrNull()?.id) }
-    var showAddForm by remember(friends) { mutableStateOf(friends.isEmpty()) }
+    var selectedFriendId by rememberSaveable { mutableStateOf(friends.firstOrNull()?.id) }
+    var showAddForm by rememberSaveable { mutableStateOf(friends.isEmpty()) }
+    var hasSyncedInitialFriends by rememberSaveable { mutableStateOf(false) }
 
-    var friendName by remember { mutableStateOf("") }
-    var friendDate by remember { mutableStateOf("1994-08-14") }
-    var friendTime by remember { mutableStateOf("11:20") }
-    var friendCity by remember { mutableStateOf("Los Angeles, USA") }
+    LaunchedEffect(friends) {
+        if (selectedFriendId == null || friends.none { it.id == selectedFriendId }) {
+            selectedFriendId = friends.firstOrNull()?.id
+        }
+        if (!hasSyncedInitialFriends && friends.isEmpty()) {
+            showAddForm = true
+        }
+        hasSyncedInitialFriends = true
+    }
 
-    var friendGeocoded by remember(friendCity) {
+    var friendName by rememberSaveable { mutableStateOf("") }
+    var friendDate by rememberSaveable { mutableStateOf("1994-08-14") }
+    var friendTime by rememberSaveable { mutableStateOf("11:20") }
+    var friendCity by rememberSaveable { mutableStateOf("Los Angeles, USA") }
+
+    var friendGeocoded by remember {
         mutableStateOf(GeocodingService.getCachedLocationOrNull(friendCity))
     }
     var isGeocodingFriend by remember { mutableStateOf(false) }
+
+    val friendGpsRequester = rememberDeviceGpsRequester(
+        onResult = { gps ->
+            friendCity = gps.geocodedLocation.displayName
+            friendGeocoded = gps.geocodedLocation
+        }
+    )
 
     LaunchedEffect(friendCity) {
         val query = friendCity.trim()
@@ -74,6 +102,7 @@ fun FriendCompatibilitySheet(
             isGeocodingFriend = false
             return@LaunchedEffect
         }
+        GeocodingService.getCachedLocationOrNull(query)?.let { friendGeocoded = it }
         isGeocodingFriend = true
         delay(450L)
         val resolved = GeocodingService.geocode(query, context = context)
@@ -106,6 +135,7 @@ fun FriendCompatibilitySheet(
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .imePadding()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 12.dp)
             .testTag("friend_compatibility_sheet"),
@@ -189,6 +219,13 @@ fun FriendCompatibilitySheet(
                         onValueChange = { friendName = it },
                         label = { Text("Friend's Name") },
                         singleLine = true,
+                        keyboardOptions = KeyboardOptions(
+                            capitalization = KeyboardCapitalization.Words,
+                            imeAction = ImeAction.Next
+                        ),
+                        keyboardActions = KeyboardActions(
+                            onNext = { focusManager.moveFocus(FocusDirection.Down) }
+                        ),
                         modifier = Modifier.fillMaxWidth().testTag("friend_name_input")
                     )
 
@@ -198,6 +235,14 @@ fun FriendCompatibilitySheet(
                             onValueChange = { friendDate = it },
                             label = { Text("Birth Date") },
                             singleLine = true,
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = KeyboardType.Ascii,
+                                autoCorrectEnabled = false,
+                                imeAction = ImeAction.Next
+                            ),
+                            keyboardActions = KeyboardActions(
+                                onNext = { focusManager.moveFocus(FocusDirection.Right) }
+                            ),
                             modifier = Modifier.weight(1.1f).testTag("friend_date_input")
                         )
                         OutlinedTextField(
@@ -205,6 +250,14 @@ fun FriendCompatibilitySheet(
                             onValueChange = { friendTime = it },
                             label = { Text("Time") },
                             singleLine = true,
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = KeyboardType.Ascii,
+                                autoCorrectEnabled = false,
+                                imeAction = ImeAction.Next
+                            ),
+                            keyboardActions = KeyboardActions(
+                                onNext = { focusManager.moveFocus(FocusDirection.Down) }
+                            ),
                             modifier = Modifier.weight(0.9f).testTag("friend_time_input")
                         )
                     }
@@ -213,9 +266,49 @@ fun FriendCompatibilitySheet(
                         value = friendCity,
                         onValueChange = { friendCity = it },
                         label = { Text("Birth City (Auto Lat/Lon)") },
+                        trailingIcon = {
+                            if (friendCity.isNotEmpty()) {
+                                IconButton(onClick = { friendCity = "" }) {
+                                    Icon(Icons.Filled.Close, contentDescription = "Clear birth city", tint = TextMuted)
+                                }
+                            }
+                        },
                         singleLine = true,
+                        keyboardOptions = KeyboardOptions(
+                            capitalization = KeyboardCapitalization.Words,
+                            imeAction = ImeAction.Done
+                        ),
+                        keyboardActions = KeyboardActions(
+                            onDone = { focusManager.clearFocus() }
+                        ),
                         modifier = Modifier.fillMaxWidth().testTag("friend_city_input")
                     )
+
+                    OutlinedButton(
+                        onClick = {
+                            focusManager.clearFocus()
+                            friendGpsRequester.requestGps()
+                        },
+                        border = BorderStroke(1.dp, EmeraldEarth.copy(alpha = 0.65f)),
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 44.dp)
+                            .testTag("friend_use_gps_button")
+                    ) {
+                        if (friendGpsRequester.isLocating) {
+                            CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = EmeraldEarth)
+                        } else {
+                            Icon(Icons.Filled.MyLocation, contentDescription = null, tint = EmeraldEarth, modifier = Modifier.size(16.dp))
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = if (friendGpsRequester.isLocating) "Detecting GPS Coordinates..." else "Use Phone GPS Coordinates",
+                            color = EmeraldEarth,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
 
                     Text(
                         text = if (isGeocodingFriend) {

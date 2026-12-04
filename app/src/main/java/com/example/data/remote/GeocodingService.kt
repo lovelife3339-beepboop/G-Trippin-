@@ -34,6 +34,7 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 enum class GeocodingSource(val label: String) {
+    DEVICE_GPS("Phone GPS"),
     EXPLICIT_COORDINATES("Direct Coordinates"),
     NOMINATIM_API("OpenStreetMap Geocoding API"),
     OPEN_METEO_API("Open-Meteo Geocoding API"),
@@ -96,6 +97,19 @@ interface NominatimGeocodingApi {
         @Query("limit") limit: Int = 8,
         @Query("accept-language") acceptLanguage: String = "en"
     ): List<NominatimPlaceDto>
+
+    @Headers(
+        "User-Agent: CosmicCompassAstro/1.1 (Android; Astrocartography Geocoder)",
+        "Accept: application/json"
+    )
+    @GET("reverse")
+    suspend fun reverse(
+        @Query("lat") lat: Double,
+        @Query("lon") lon: Double,
+        @Query("format") format: String = "jsonv2",
+        @Query("addressdetails") addressDetails: Int = 1,
+        @Query("accept-language") acceptLanguage: String = "en"
+    ): NominatimPlaceDto
 }
 
 // ==================== Open-Meteo Geocoding API ====================
@@ -483,8 +497,34 @@ object GeocodingService {
         searchCache[cacheKey]?.let { return it.take(limit) }
 
         val candidates = withContext(Dispatchers.IO) {
-            fetchRankedCandidates(trimmed)
+            fetchRankedCandidates(trimmed).toMutableList()
         }
+
+        // If remote APIs returned few/no hits (e.g. rate-limited, offline, or obscure village),
+        // supplement with Android Platform Geocoder and verified offline gazetteer matches.
+        if (candidates.isEmpty() && context != null) {
+            val androidHits = withContext(Dispatchers.IO) {
+                resolveMultiViaAndroidGeocoder(trimmed, context, limit)
+            }
+            candidates.addAll(androidHits)
+        }
+        if (candidates.isEmpty()) {
+            BirthChartCalculator.resolveKnownCoordinatesOrNull(trimmed)?.let { (lat, lon) ->
+                val tz = BirthChartCalculator.resolveTimeZoneId(trimmed, lon)
+                candidates.add(
+                    GeocodedLocation(
+                        query = trimmed,
+                        displayName = trimmed,
+                        shortLabel = trimmed,
+                        latitude = lat,
+                        longitude = lon,
+                        timeZoneId = tz,
+                        source = GeocodingSource.LOCAL_GAZETTEER
+                    )
+                )
+            }
+        }
+
         val deduplicated = deduplicateLocations(candidates).take(limit)
         if (deduplicated.isNotEmpty()) {
             searchCache[cacheKey] = deduplicated
@@ -492,6 +532,82 @@ object GeocodingService {
             registerResolved(trimmed, cacheKey, best, context)
         }
         return deduplicated
+    }
+
+    /**
+     * Reverse-geocodes exact phone GPS coordinates into a human-readable city/region/country label
+     * and IANA timezone, falling back to Android Geocoder and coordinate formatting if offline.
+     */
+    suspend fun reverseGeocode(
+        lat: Double,
+        lon: Double,
+        context: Context? = null
+    ): GeocodedLocation {
+        if (context != null) warmCache(context)
+        val coordLabel = "${"%.4f".format(Locale.US, lat)}°, ${"%.4f".format(Locale.US, lon)}°"
+
+        // 1. Try Nominatim reverse endpoint
+        val remotePlace = withContext(Dispatchers.IO) {
+            withTimeoutOrNull(4_500L) {
+                runCatching { nominatimApi.reverse(lat = lat, lon = lon) }.getOrNull()
+            }
+        }
+        if (remotePlace != null) {
+            val addr = remotePlace.address
+            val locality = addr?.city ?: addr?.town ?: addr?.village ?: addr?.municipality
+                ?: addr?.suburb ?: addr?.hamlet ?: addr?.county ?: remotePlace.name
+            val region = addr?.state ?: addr?.region
+            val country = addr?.country
+            val cc = addr?.countryCode?.uppercase(Locale.US)
+            val shortLabel = listOfNotNull(
+                locality?.takeIf { it.isNotBlank() },
+                region?.takeIf { it.isNotBlank() } ?: country?.takeIf { it.isNotBlank() }
+            ).distinct().joinToString(", ").ifBlank { coordLabel }
+            val fullDisplay = listOfNotNull(
+                locality?.takeIf { it.isNotBlank() },
+                region?.takeIf { it.isNotBlank() },
+                country?.takeIf { it.isNotBlank() }
+            ).distinct().joinToString(", ").ifBlank { remotePlace.displayName ?: shortLabel }
+            val tz = BirthChartCalculator.resolveTimeZoneId(fullDisplay, lon)
+            val resolved = GeocodedLocation(
+                query = coordLabel,
+                displayName = fullDisplay,
+                shortLabel = shortLabel,
+                latitude = lat,
+                longitude = lon,
+                timeZoneId = tz,
+                countryCode = cc,
+                adminRegion = region,
+                source = GeocodingSource.DEVICE_GPS
+            )
+            BirthChartCalculator.registerResolvedLocation(shortLabel, lat, lon, tz)
+            BirthChartCalculator.registerResolvedLocation(fullDisplay, lat, lon, tz)
+            return resolved
+        }
+
+        // 2. Try Android platform reverse Geocoder
+        if (context != null) {
+            val androidAddr = withContext(Dispatchers.IO) {
+                reverseViaAndroidGeocoder(lat, lon, context)
+            }
+            if (androidAddr != null) {
+                BirthChartCalculator.registerResolvedLocation(androidAddr.shortLabel, lat, lon, androidAddr.timeZoneId)
+                BirthChartCalculator.registerResolvedLocation(androidAddr.displayName, lat, lon, androidAddr.timeZoneId)
+                return androidAddr
+            }
+        }
+
+        // 3. Offline coordinate + timezone fallback
+        val tz = BirthChartCalculator.resolveTimeZoneId(coordLabel, lon)
+        return GeocodedLocation(
+            query = coordLabel,
+            displayName = "GPS Coordinates ($coordLabel)",
+            shortLabel = coordLabel,
+            latitude = lat,
+            longitude = lon,
+            timeZoneId = tz,
+            source = GeocodingSource.DEVICE_GPS
+        )
     }
 
     /**
@@ -788,14 +904,23 @@ object GeocodingService {
 
     @Suppress("DEPRECATION")
     private suspend fun resolveViaAndroidGeocoder(query: String, context: Context): GeocodedLocation? {
+        return resolveMultiViaAndroidGeocoder(query, context, maxResults = 1).firstOrNull()
+    }
+
+    @Suppress("DEPRECATION")
+    private suspend fun resolveMultiViaAndroidGeocoder(
+        query: String,
+        context: Context,
+        maxResults: Int = 5
+    ): List<GeocodedLocation> {
         return try {
-            if (!Geocoder.isPresent()) return null
+            if (!Geocoder.isPresent()) return emptyList()
             val geocoder = Geocoder(context, Locale.US)
             val addresses: List<Address> = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 withTimeoutOrNull(4_000L) {
                     suspendCancellableCoroutine { cont ->
                         try {
-                            geocoder.getFromLocationName(query, 5, object : Geocoder.GeocodeListener {
+                            geocoder.getFromLocationName(query, maxResults, object : Geocoder.GeocodeListener {
                                 override fun onGeocode(results: MutableList<Address>) {
                                     if (cont.isActive) cont.resume(results)
                                 }
@@ -810,36 +935,89 @@ object GeocodingService {
                     }
                 }.orEmpty()
             } else {
-                geocoder.getFromLocationName(query, 5).orEmpty()
+                geocoder.getFromLocationName(query, maxResults).orEmpty()
             }
 
-            val best = addresses.firstOrNull { addr ->
-                addr.hasLatitude() && addr.hasLongitude() &&
-                    abs(addr.latitude) <= 90.0 && abs(addr.longitude) <= 180.0
-            } ?: return null
+            addresses.mapNotNull { best ->
+                if (!best.hasLatitude() || !best.hasLongitude() ||
+                    abs(best.latitude) > 90.0 || abs(best.longitude) > 180.0
+                ) {
+                    return@mapNotNull null
+                }
+                addressToGeocodedLocation(best, query, GeocodingSource.ANDROID_GEOCODER)
+            }
+        } catch (_: Exception) {
+            emptyList()
+        }
+    }
 
-            val locality = best.locality ?: best.subAdminArea ?: best.adminArea ?: query
-            val region = best.adminArea
-            val country = best.countryName
-            val display = listOfNotNull(locality, region, country).distinct().joinToString(", ")
-            val short = listOfNotNull(locality, region ?: country).distinct().joinToString(", ")
+    @Suppress("DEPRECATION")
+    private suspend fun reverseViaAndroidGeocoder(
+        lat: Double,
+        lon: Double,
+        context: Context
+    ): GeocodedLocation? {
+        return try {
+            if (!Geocoder.isPresent()) return null
+            val geocoder = Geocoder(context, Locale.US)
+            val addresses: List<Address> = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                withTimeoutOrNull(4_000L) {
+                    suspendCancellableCoroutine { cont ->
+                        try {
+                            geocoder.getFromLocation(lat, lon, 1, object : Geocoder.GeocodeListener {
+                                override fun onGeocode(results: MutableList<Address>) {
+                                    if (cont.isActive) cont.resume(results)
+                                }
 
-            GeocodedLocation(
-                query = query,
-                displayName = display.ifBlank { query },
-                shortLabel = short.ifBlank { query },
-                latitude = best.latitude,
-                longitude = best.longitude,
-                timeZoneId = BirthChartCalculator.resolveTimeZoneId(
-                    listOfNotNull(locality, region, country, query).joinToString(", "),
-                    best.longitude
-                ),
-                countryCode = best.countryCode,
-                adminRegion = region,
-                source = GeocodingSource.ANDROID_GEOCODER
-            )
+                                override fun onError(errorMessage: String?) {
+                                    if (cont.isActive) cont.resume(emptyList())
+                                }
+                            })
+                        } catch (_: Exception) {
+                            if (cont.isActive) cont.resume(emptyList())
+                        }
+                    }
+                }.orEmpty()
+            } else {
+                geocoder.getFromLocation(lat, lon, 1).orEmpty()
+            }
+
+            val best = addresses.firstOrNull() ?: return null
+            val coordLabel = "${"%.4f".format(Locale.US, lat)}°, ${"%.4f".format(Locale.US, lon)}°"
+            addressToGeocodedLocation(best, coordLabel, GeocodingSource.DEVICE_GPS, overrideLat = lat, overrideLon = lon)
         } catch (_: Exception) {
             null
         }
+    }
+
+    private fun addressToGeocodedLocation(
+        best: Address,
+        query: String,
+        source: GeocodingSource,
+        overrideLat: Double? = null,
+        overrideLon: Double? = null
+    ): GeocodedLocation {
+        val lat = overrideLat ?: best.latitude
+        val lon = overrideLon ?: best.longitude
+        val locality = best.locality ?: best.subLocality ?: best.subAdminArea ?: best.adminArea ?: best.countryName ?: query
+        val region = best.adminArea
+        val country = best.countryName
+        val display = listOfNotNull(locality, region, country).distinct().joinToString(", ")
+        val short = listOfNotNull(locality, region ?: country).distinct().joinToString(", ")
+
+        return GeocodedLocation(
+            query = query,
+            displayName = display.ifBlank { query },
+            shortLabel = short.ifBlank { query },
+            latitude = lat,
+            longitude = lon,
+            timeZoneId = BirthChartCalculator.resolveTimeZoneId(
+                listOfNotNull(locality, region, country, query).joinToString(", "),
+                lon
+            ),
+            countryCode = best.countryCode,
+            adminRegion = region,
+            source = source
+        )
     }
 }

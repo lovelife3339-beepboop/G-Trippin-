@@ -13,15 +13,19 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.FormatListBulleted
+import androidx.compose.material.icons.filled.HomeWork
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PieChart
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.credentials.CredentialManager
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.astro.AstrocartographyEngine
@@ -55,6 +59,7 @@ import com.example.ui.inquiries.SavedInquiriesScreen
 import com.example.ui.lists.ListsScreen
 import com.example.ui.location.LocationProfileScreen
 import com.example.ui.map.AstroMapView
+import com.example.ui.moves.MoveRecommendationsScreen
 import com.example.ui.onboarding.OnboardingScreen
 import com.example.ui.profile.ProfileScreen
 import com.example.ui.theme.AstrocartoTheme
@@ -71,10 +76,11 @@ import kotlinx.coroutines.launch
 
 enum class AppTab(val title: String, val icon: ImageVector) {
     MAP("Explore", Icons.Filled.Explore),
-    CHART("Birth Chart", Icons.Filled.PieChart),
-    INQUIRIES("Inquiries", Icons.Filled.Bookmark),
+    CHART("Chart", Icons.Filled.PieChart),
+    MOVES("Moves", Icons.Filled.HomeWork),
+    INQUIRIES("Saved", Icons.Filled.Bookmark),
     LISTS("Lists", Icons.Filled.FormatListBulleted),
-    AI("AI Advisor", Icons.Filled.AutoAwesome),
+    AI("AI", Icons.Filled.AutoAwesome),
     PROFILE("Profile", Icons.Filled.Person)
 }
 
@@ -137,9 +143,12 @@ fun AppContent(
         }
     }
 
-    // Attempt silent auto-sign in on launch if not authenticated and not in explicit local mode
-    LaunchedEffect(useLocalMode) {
-        if (currentUser == null && !useLocalMode) {
+    var hasAttemptedAutoSignIn by rememberSaveable { mutableStateOf(false) }
+
+    // Attempt silent auto-sign in once on cold launch if not authenticated and not in explicit local mode
+    LaunchedEffect(Unit) {
+        if (!hasAttemptedAutoSignIn && currentUser == null && !useLocalMode) {
+            hasAttemptedAutoSignIn = true
             attemptAutoSignIn(
                 context = context,
                 credentialManager = credentialManager,
@@ -361,13 +370,18 @@ fun MainFeatureScreen(
         )
     }
 
+    var lastAutoAlignedCityKey by rememberSaveable { mutableStateOf<String?>(null) }
+
     LaunchedEffect(
-        rawUserProfile?.birthCity,
-        rawUserProfile?.birthLatitude,
-        rawUserProfile?.birthLongitude
+        rawUserProfile?.onboardingCompleted,
+        rawUserProfile?.birthCity
     ) {
         val profile = rawUserProfile ?: return@LaunchedEffect
+        if (!profile.onboardingCompleted) return@LaunchedEffect
         val city = profile.birthCity?.takeIf { it.isNotBlank() } ?: return@LaunchedEffect
+        if (lastAutoAlignedCityKey == city) return@LaunchedEffect
+        lastAutoAlignedCityKey = city
+
         val localKnown = com.example.astro.BirthChartCalculator.resolveKnownCoordinatesOrNull(city)
         val geocoded = GeocodingService.geocode(city, context = context)
         val resolvedPair = when {
@@ -380,20 +394,22 @@ fun MainFeatureScreen(
         val latDrift = profile.birthLatitude?.let { kotlin.math.abs(it - resolvedPair.first) } ?: Double.MAX_VALUE
         val lonDrift = profile.birthLongitude?.let { kotlin.math.abs(it - resolvedPair.second) } ?: Double.MAX_VALUE
         if (latDrift > 0.01 || lonDrift > 0.01) {
-            saveActiveProfile(
-                displayName = profile.displayName,
-                email = profile.email,
-                birthDate = profile.birthDate,
-                birthTime = profile.birthTime,
-                birthCity = city,
-                birthLat = resolvedPair.first,
-                birthLon = resolvedPair.second,
-                hdType = profile.humanDesignType,
-                hdAuthority = profile.humanDesignAuthority,
-                hdProfile = profile.humanDesignProfile,
-                hdEnvironment = profile.humanDesignEnvironment,
-                onboardingCompleted = profile.onboardingCompleted
-            )
+            runCatching {
+                saveActiveProfile(
+                    displayName = profile.displayName,
+                    email = profile.email,
+                    birthDate = profile.birthDate,
+                    birthTime = profile.birthTime,
+                    birthCity = city,
+                    birthLat = resolvedPair.first,
+                    birthLon = resolvedPair.second,
+                    hdType = profile.humanDesignType,
+                    hdAuthority = profile.humanDesignAuthority,
+                    hdProfile = profile.humanDesignProfile,
+                    hdEnvironment = profile.humanDesignEnvironment,
+                    onboardingCompleted = profile.onboardingCompleted
+                )
+            }
         }
     }
 
@@ -446,11 +462,15 @@ fun MainFeatureScreen(
         }
     }
 
+    var hasInitializedProfile by rememberSaveable(currentUserId, isLocalMode) { mutableStateOf(false) }
+
     // Ensure initial profile exists & stays cached in DataStore for background WorkManager transit alerts
     LaunchedEffect(userProfile, isLocalMode) {
         if (userProfile != null) {
+            hasInitializedProfile = true
             prefsStore.saveCachedUserProfile(userProfile!!)
-        } else {
+        } else if (!hasInitializedProfile) {
+            hasInitializedProfile = true
             val user = if (!isLocalMode) Firebase.auth.currentUser else null
             try {
                 saveActiveProfile(
@@ -489,8 +509,11 @@ fun MainFeatureScreen(
         )
     }
 
-    Scaffold(
-        snackbarHost = { SnackbarHost(snackbarHostState) },
+    val shouldShowOnboarding = (userProfile != null && !userProfile!!.onboardingCompleted) || isReplayingOnboarding
+
+    if (!shouldShowOnboarding) {
+        Scaffold(
+            snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
             NavigationBar(
                 containerColor = CosmicDarkSurface,
@@ -501,8 +524,17 @@ fun MainFeatureScreen(
                     NavigationBarItem(
                         selected = currentTab == tab,
                         onClick = { currentTab = tab },
+                        modifier = Modifier.testTag("tab_${tab.name.lowercase()}"),
                         icon = { Icon(tab.icon, contentDescription = tab.title) },
-                        label = { Text(tab.title) },
+                        label = {
+                            Text(
+                                text = tab.title,
+                                fontSize = 10.sp,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = GoldPrimary,
                             selectedTextColor = GoldPrimary,
@@ -552,7 +584,7 @@ fun MainFeatureScreen(
                             }
                         },
                         onNavigateToAiWithLocation = { name, lat, lon, line ->
-                            activeAiPrompt = "Provide an in-depth astrocartography and Human Design consultation for $name ($lat, $lon) activating line: $line."
+                            activeAiPrompt = "Give me the real-deal vibe for $name ($lat, $lon) on my $line line — lay out The Lift (what actually lights up) and The Grit (honest friction, pace, and watch-outs) for my chart and Human Design."
                             currentTab = AppTab.AI
                         },
                         onTransportCompleted = {
@@ -629,6 +661,85 @@ fun MainFeatureScreen(
                         }
                     )
                 }
+                AppTab.MOVES -> {
+                    MoveRecommendationsScreen(
+                        userProfile = userProfile,
+                        savedFriends = savedFriends,
+                        onAddMember = { name, bDate, bTime, bCity, lat, lon, hdType, sun, rising ->
+                            coroutineScope.launch {
+                                try {
+                                    if (isLocalMode || remoteRepository == null) {
+                                        localRepository.saveFriend(
+                                            name, bDate, bTime, bCity, lat, lon, hdType, sun, rising
+                                        )
+                                    } else {
+                                        remoteRepository.saveFriend(
+                                            name, bDate, bTime, bCity, lat, lon, hdType, sun, rising
+                                        )
+                                    }
+                                    snackbarHostState.showSnackbar("Added $name to your move tolerance roster!")
+                                } catch (e: Exception) {
+                                    snackbarHostState.showSnackbar("Could not save person: ${e.localizedMessage}")
+                                }
+                            }
+                        },
+                        onDeleteMember = { memberId ->
+                            coroutineScope.launch {
+                                try {
+                                    if (isLocalMode || remoteRepository == null) {
+                                        localRepository.deleteFriend(memberId)
+                                    } else {
+                                        remoteRepository.deleteFriend(memberId)
+                                    }
+                                } catch (_: Exception) {}
+                            }
+                        },
+                        onOpenOnMap = { city ->
+                            targetTransportLocation = city
+                            currentTab = AppTab.MAP
+                        },
+                        onOpenLocationProfile = { reading ->
+                            val matching = savedInquiries.firstOrNull {
+                                it.locationName.equals(reading.locationName, ignoreCase = true) ||
+                                    (kotlin.math.abs(it.latitude - reading.latitude) < 0.3 &&
+                                        kotlin.math.abs(it.longitude - reading.longitude) < 0.3)
+                            }
+                            activeLocationProfileName = reading.locationName
+                            activeLocationProfileLat = reading.latitude
+                            activeLocationProfileLon = reading.longitude
+                            activeLocationProfileInquiryId = matching?.id
+                        },
+                        onSaveCity = { reading ->
+                            coroutineScope.launch {
+                                try {
+                                    saveActiveInquiry(
+                                        locationName = reading.locationName,
+                                        latitude = reading.latitude,
+                                        longitude = reading.longitude,
+                                        listIds = emptyList(),
+                                        topLine = reading.dominantLines.firstOrNull()?.line?.label ?: "Open Cosmic Sky",
+                                        summary = reading.readingSummary,
+                                        resonanceScore = reading.overallResonanceScore,
+                                        category = reading.dominantTheme,
+                                        humanDesignInsights = reading.humanDesignAnalysis,
+                                        humanDesignScore = reading.humanDesignScore,
+                                        userNotes = "Saved from Move Planner (${userProfile?.humanDesignEnvironment ?: "HD"} Picks)"
+                                    )
+                                    snackbarHostState.showSnackbar("Saved ${reading.locationName} to your inquiries!")
+                                } catch (e: Exception) {
+                                    snackbarHostState.showSnackbar("Failed to save: ${e.localizedMessage}")
+                                }
+                            }
+                        },
+                        onAskAiForMove = { rec, ctx ->
+                            val crewSummary = rec.personTolerances.joinToString("; ") {
+                                "${it.personName} (${it.hdType}, ${it.hdEnvironment}): ${it.toleranceScore}% (${it.verdictBadge})"
+                            }
+                            activeAiPrompt = "Break down ${rec.city.name} (${rec.city.country}) for a ${ctx.label} with my ${rec.city.environmentType} Human Design focus. Overall household tolerance is ${rec.householdToleranceScore}% ($crewSummary). Give me the real-deal Lift & Grit for everyone moving there and what day-to-day adjustments make it work."
+                            currentTab = AppTab.AI
+                        }
+                    )
+                }
                 AppTab.INQUIRIES -> {
                     SavedInquiriesScreen(
                         inquiries = savedInquiries,
@@ -664,16 +775,16 @@ fun MainFeatureScreen(
                             }
                         },
                         onAskAiForLocation = { inq ->
-                            activeAiPrompt = "Deep dive into ${inq.locationName} (${inq.topLine}, Resonance: ${inq.resonanceScore}/100) and how it affects my travel or relocation."
+                            activeAiPrompt = "Give me the real-deal vibe on ${inq.locationName} (${inq.topLine}, Score ${inq.resonanceScore}/100) — what's The Lift (real highs) vs The Grit (honest friction) for travel or living there?"
                             currentTab = AppTab.AI
                         },
                         onAskAiComparison = { locA, locB, compNotes ->
                             activeAiPrompt = buildString {
-                                append("Compare the astrocartography and Human Design compatibility between ${locA.locationName} (${locA.topLine}, Score: ${locA.resonanceScore}/100) and ${locB.locationName} (${locB.topLine}, Score: ${locB.resonanceScore}/100).")
+                                append("Compare ${locA.locationName} (${locA.topLine}, Score ${locA.resonanceScore}/100) vs ${locB.locationName} (${locB.topLine}, Score ${locB.resonanceScore}/100) with zero fluff. ")
                                 if (compNotes.isNotBlank()) {
-                                    append(" My personal comparison notes & trade-offs: $compNotes.")
+                                    append("My notes & trade-offs: $compNotes. ")
                                 }
-                                append(" Which location is better suited for career acceleration vs restorative home sanctuary and spiritual grounding?")
+                                append("Hand me The Lift (real upside) and The Grit (honest friction & pace warnings) for each city, then give a straight bottom-line pick.")
                             }
                             currentTab = AppTab.AI
                         },
@@ -750,7 +861,8 @@ fun MainFeatureScreen(
                         userProfile = userProfile,
                         savedInquiries = savedInquiries,
                         userLists = userLists,
-                        initialPrompt = activeAiPrompt
+                        initialPrompt = activeAiPrompt,
+                        onConsumeInitialPrompt = { activeAiPrompt = null }
                     )
                 }
                 AppTab.PROFILE -> {
@@ -865,7 +977,7 @@ fun MainFeatureScreen(
                 }
             },
             onAskAiForDestination = { destination, planet, reading ->
-                activeAiPrompt = "Deep dive into ${destination.name} (${destination.country}) focusing on my natal chart overlay with ${planet?.displayName ?: "dominant"} planetary line resonance (${reading.overallResonanceScore}/100)."
+                activeAiPrompt = "Give me the real-deal vibe on ${destination.name} (${destination.country}) on my ${planet?.displayName ?: "dominant"} line (${reading.overallResonanceScore}/100) — what's The Lift and what's The Grit for my chart?"
                 showChartOverlayScreen = false
                 currentTab = AppTab.AI
             }
@@ -985,7 +1097,7 @@ fun MainFeatureScreen(
             onAskAi = { reading ->
                 activeLocationProfileName = null
                 activeLocationProfileInquiryId = null
-                activeAiPrompt = "Analyze historical planetary lines, potential positive/negative birth chart influences, and vibe checks for ${reading.locationName} (Resonance ${reading.overallResonanceScore}/100, top line ${reading.dominantLines.firstOrNull()?.line?.label ?: "Ambient Field"})."
+                activeAiPrompt = "Give me the unfiltered Lift & Grit breakdown for ${reading.locationName} (Score ${reading.overallResonanceScore}/100, top line ${reading.dominantLines.firstOrNull()?.line?.label ?: "Open Sky"}) — real highs, real friction, and how my Human Design handles it."
                 currentTab = AppTab.AI
             }
         )
@@ -1093,9 +1205,8 @@ fun MainFeatureScreen(
         }
     }
 
-    // Interactive Cosmic Onboarding & Tutorial Walkthrough (First Launch or Replay)
-    val shouldShowOnboarding = (userProfile != null && !userProfile!!.onboardingCompleted) || isReplayingOnboarding
-    if (shouldShowOnboarding) {
+    } else {
+        // Interactive Cosmic Onboarding & Tutorial Walkthrough (First Launch or Replay)
         OnboardingScreen(
             userProfile = userProfile,
             canDismiss = isReplayingOnboarding,

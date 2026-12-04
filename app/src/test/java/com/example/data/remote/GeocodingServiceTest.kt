@@ -205,4 +205,84 @@ class GeocodingServiceTest {
         assertEquals(32.2988, result.latitude, 0.0001)
         assertEquals(-90.1848, result.longitude, 0.0001)
     }
+
+    @Test
+    fun reverseGeocode_resolvesCityCountryAndTimezoneForGpsCoordinates() = runTest {
+        val mockClient = OkHttpClient.Builder()
+            .addInterceptor(Interceptor { chain ->
+                val path = chain.request().url.encodedPath
+                val jsonMedia = "application/json; charset=utf-8".toMediaType()
+                if (path.contains("reverse")) {
+                    val body = """
+                        {
+                          "lat": "30.2672",
+                          "lon": "-97.7431",
+                          "display_name": "Austin, Travis County, Texas, United States",
+                          "name": "Austin",
+                          "address": {
+                            "city": "Austin",
+                            "state": "Texas",
+                            "country": "United States",
+                            "country_code": "us"
+                          }
+                        }
+                    """.trimIndent()
+                    Response.Builder()
+                        .request(chain.request())
+                        .protocol(Protocol.HTTP_1_1)
+                        .code(200)
+                        .message("OK")
+                        .body(body.toResponseBody(jsonMedia))
+                        .build()
+                } else {
+                    Response.Builder()
+                        .request(chain.request())
+                        .protocol(Protocol.HTTP_1_1)
+                        .code(404)
+                        .message("Not Found")
+                        .body("{}".toResponseBody(jsonMedia))
+                        .build()
+                }
+            })
+            .build()
+
+        GeocodingService.configureForTesting(okHttpClient = mockClient)
+
+        val reversed = GeocodingService.reverseGeocode(30.2672, -97.7431)
+        assertEquals(GeocodingSource.DEVICE_GPS, reversed.source)
+        assertEquals("Austin, Texas", reversed.shortLabel)
+        assertEquals("Austin, Texas, United States", reversed.displayName)
+        assertEquals(30.2672, reversed.latitude, 0.0001)
+        assertEquals(-97.7431, reversed.longitude, 0.0001)
+    }
+
+    @Test
+    fun searchPlacesAndEngineSearch_matchCountriesAndCommaSeparatedCityQueries() = runTest {
+        val offlineClient = OkHttpClient.Builder()
+            .addInterceptor(Interceptor { chain ->
+                val jsonMedia = "application/json; charset=utf-8".toMediaType()
+                Response.Builder()
+                    .request(chain.request())
+                    .protocol(Protocol.HTTP_1_1)
+                    .code(503)
+                    .message("Offline")
+                    .body("{}".toResponseBody(jsonMedia))
+                    .build()
+            })
+            .build()
+
+        GeocodingService.configureForTesting(okHttpClient = offlineClient)
+
+        // Even offline, searching a country resolves a verified gazetteer hit
+        val countryHits = GeocodingService.searchPlaces("Nigeria")
+        assertTrue("Expected offline country search hit for Nigeria", countryHits.isNotEmpty())
+        assertEquals(GeocodingSource.LOCAL_GAZETTEER, countryHits.first().source)
+
+        // Local search matches country aliases and "City, Country" queries
+        val usHits = com.example.astro.AstrocartographyEngine.searchLocations("United States")
+        assertTrue("Expected United States alias to match USA cities", usHits.any { it.country == "USA" })
+
+        val commaHits = com.example.astro.AstrocartographyEngine.searchLocations("Kyoto, Japan")
+        assertTrue("Expected comma query 'Kyoto, Japan' to match Kyoto", commaHits.any { it.name == "Kyoto" })
+    }
 }

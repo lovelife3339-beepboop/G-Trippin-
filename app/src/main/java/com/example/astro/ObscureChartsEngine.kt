@@ -172,12 +172,12 @@ object ObscureChartsEngine {
             ascendantSign = ZodiacSign.fromDegree(syzygyAsc),
             lunationDegree = syzygyMoon,
             placementsSummary = listOf(
-                "Lunation Point: ${ZodiacSign.fromDegree(syzygyMoon).displayName} ${"%.1f".format(syzygyMoon % 30.0)}°",
-                "Syzygy Rising: ${ZodiacSign.fromDegree(syzygyAsc).displayName}",
+                "Pre-Natal Moon Spot: ${ZodiacSign.fromDegree(syzygyMoon).displayName} ${"%.1f".format(syzygyMoon % 30.0)}°",
+                "Backstory Rising Sign: ${ZodiacSign.fromDegree(syzygyAsc).displayName}",
                 "Venus: ${ZodiacSign.fromDegree(syzygySky[PlanetType.VENUS] ?: 0.0).displayName}",
                 "Saturn: ${ZodiacSign.fromDegree(syzygySky[PlanetType.SATURN] ?: 0.0).displayName}"
             ),
-            interpretation = "Your Pre-Natal $bestSyzygyType occurred at ${"%.1f".format(syzygyMoon % 30.0)}° ${ZodiacSign.fromDegree(syzygyMoon).displayName}, setting the ancestral emotional tone beneath your natal chart. Regions ruled by ${ZodiacSign.fromDegree(syzygyAsc).displayName} awaken deep soul familiarity."
+            interpretation = "The last big Moon phase before you were born happened at ${"%.1f".format(syzygyMoon % 30.0)}° ${ZodiacSign.fromDegree(syzygyMoon).displayName}, shaping the quiet emotional mood you grew up with. Places with strong ${ZodiacSign.fromDegree(syzygyAsc).displayName} vibes often feel instantly familiar."
         )
 
         // 2. Solve Trutine of Hermes Conception Epoch (~273 days prior to birth when prenatal Moon resonates with natal Ascendant/Descendant axis)
@@ -203,26 +203,26 @@ object ObscureChartsEngine {
         val epochAsc = computeAscendantAt(bestEpochMillis, lat, lon)
 
         val conceptionSnapshot = PreNatalEpochSnapshot(
-            title = "Trutine of Hermes Conception Epoch",
-            subtitle = "Prenatal Moon-Ascendant Axis Seed (~273 Days Pre-Birth)",
+            title = "9-Month Backstory Snapshot",
+            subtitle = "Starting Point (~273 Days Before Birth)",
             epochDateLabel = utcFmt.format(Date(bestEpochMillis)),
             sunSign = ZodiacSign.fromDegree(epochSun),
             moonSign = ZodiacSign.fromDegree(epochMoon),
             ascendantSign = ZodiacSign.fromDegree(epochAsc),
             lunationDegree = epochMoon,
             placementsSummary = listOf(
-                "Epoch Sun: ${ZodiacSign.fromDegree(epochSun).displayName} ${"%.1f".format(epochSun % 30.0)}°",
-                "Epoch Moon: ${ZodiacSign.fromDegree(epochMoon).displayName} ${"%.1f".format(epochMoon % 30.0)}°",
-                "Epoch Ascendant: ${ZodiacSign.fromDegree(epochAsc).displayName}",
+                "Early Sun: ${ZodiacSign.fromDegree(epochSun).displayName} ${"%.1f".format(epochSun % 30.0)}°",
+                "Early Moon: ${ZodiacSign.fromDegree(epochMoon).displayName} ${"%.1f".format(epochMoon % 30.0)}°",
+                "Early Rising: ${ZodiacSign.fromDegree(epochAsc).displayName}",
                 "Jupiter: ${ZodiacSign.fromDegree(epochSky[PlanetType.JUPITER] ?: 0.0).displayName}"
             ),
-            interpretation = "The Trutine of Hermes places your conception-epoch Moon in ${ZodiacSign.fromDegree(epochMoon).displayName} anchoring the ${natalChart.risingSign.displayName} horizon you carried into birth. Places aligned with ${ZodiacSign.fromDegree(epochSun).displayName} restore vitality and primal purpose."
+            interpretation = "About nine months before birth, the Moon was in ${ZodiacSign.fromDegree(epochMoon).displayName}, setting up your ${natalChart.risingSign.displayName} Rising vibe. Cities with ${ZodiacSign.fromDegree(epochSun).displayName} energy can help you recharge and feel grounded."
         )
 
         return PreNatalReport(
             syzygy = syzygySnapshot,
             conceptionEpoch = conceptionSnapshot,
-            synthesisOverview = "Together, your ${syzygySnapshot.moonSign.displayName} Syzygy Lunation and ${conceptionSnapshot.sunSign.displayName} Conception Epoch explain instinctive cravings for certain landscapes before conscious logic kicks in."
+            synthesisOverview = "Together, your ${syzygySnapshot.moonSign.displayName} pre-birth Moon and ${conceptionSnapshot.sunSign.displayName} early-chapter Sun point to the kinds of places that feel comforting before you even know why."
         )
     }
 
@@ -280,11 +280,11 @@ object ObscureChartsEngine {
         val topConj = harmonicAspects.firstOrNull { it.aspect == ChartAspect.CONJUNCTION }
 
         val summary = buildString {
-            append("In H$h, your Sun transforms to ${sunH?.harmonicSign?.displayName} and Venus moves to ${venusH?.harmonicSign?.displayName}. ")
+            append("Through this H$h lens, your Sun shifts into ${sunH?.harmonicSign?.displayName} and Venus shifts into ${venusH?.harmonicSign?.displayName}. ")
             if (topConj != null) {
-                append("Tight H$h conjunction between ${topConj.planet1.displayName} and ${topConj.planet2.displayName} (${"%.1f".format(topConj.orbDeg)}° orb) signals a latent talent waiting for the right destination. ")
+                append("Your ${topConj.planet1.displayName} and ${topConj.planet2.displayName} team up closely here (${"%.1f".format(topConj.orbDeg)}° apart)—pointing to a natural talent that lights up in the right city. ")
             }
-            append("Meanwhile at Solar Arc age ${"%.1f".format(solarArcAge)}, every planet advances +${"%.1f".format(arcDeg)}° (Sun now at ${sunH?.solarArcSign?.displayName}).")
+            append("Also, at age ${"%.1f".format(solarArcAge)}, your chart shifts forward by +${"%.1f".format(arcDeg)}° (putting your Sun in ${sunH?.solarArcSign?.displayName} vibes right now).")
         }
 
         return HarmonicChartResult(
@@ -338,7 +338,7 @@ object ObscureChartsEngine {
                                     exactAgeYears = age,
                                     exactYear = hitYear,
                                     isActiveWindow = isActive,
-                                    interpretation = "$motion Naibod Arc (${"%.2f".format(arc)}°): ${placement.planet.displayName} forms a $aspName to $sigName at age ${"%.1f".format(age)} ($hitYear) — activating ${placement.planet.keywords.substringBefore(",")} milestones."
+                                    interpretation = "At age ${"%.1f".format(age)} ($hitYear), your ${placement.planet.displayName} lines up cleanly ($aspName) with your $sigName—usually bringing a real milestone around ${placement.planet.keywords.substringBefore(",")}. ($motion angle shift: ${"%.2f".format(arc)}°)"
                                 )
                             )
                         }
@@ -398,7 +398,7 @@ object ObscureChartsEngine {
                 nextReturnDateLabel = nextLabel,
                 yearsUntilNextReturn = (nextReturnDecYear - referenceYear).coerceAtLeast(0.0),
                 halfReturnYear = halfReturnYear,
-                interpretation = "${asteroid.displayName} in ${sign.displayName} (House $house): ${asteroid.archetype}. Exact ${"%.1f".format(period)}-year cycle resets in $nextLabel, highlighting House $house travel & personal renewal."
+                interpretation = "${asteroid.displayName} in ${sign.displayName} (Life Area #$house): ${asteroid.archetype}. Every ${"%.1f".format(period)} years it circles back—next reset is $nextLabel, bringing a fresh wave of ${sign.displayName} growth in this area of life."
             )
         }
     }

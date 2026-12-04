@@ -28,6 +28,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
@@ -48,10 +50,12 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
@@ -64,6 +68,7 @@ import com.example.data.remote.GeocodingService
 import com.example.ui.moodboard.LocationMoodBoardSheet
 import com.example.ui.theme.*
 import com.example.ui.timeline.LocationTransitTimelineSheet
+import com.example.util.rememberDeviceGpsRequester
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.*
@@ -87,6 +92,7 @@ fun AstroMapView(
     onOpenAlmanac: () -> Unit = {}
 ) {
     val context = LocalContext.current
+    val focusManager = LocalFocusManager.current
     val coroutineScope = rememberCoroutineScope()
     val chartOffset = remember(userProfile) {
         AstrocartographyEngine.computeChartOffset(
@@ -222,6 +228,7 @@ fun AstroMapView(
     var selectedHeatmapGoal by remember { mutableStateOf(HeatmapGoal.ALL_CROSSINGS) }
     var showTimelineSheet by remember { mutableStateOf(false) }
     var showMoodBoardSheet by remember { mutableStateOf(false) }
+    var gpsStatusBanner by remember { mutableStateOf<String?>(null) }
 
     // Advanced Spatial & Temporal Map Layers
     var showNatalLines by remember { mutableStateOf(true) }
@@ -390,15 +397,48 @@ fun AstroMapView(
         )
     }
 
+    val gpsRequester = rememberDeviceGpsRequester(
+        onResult = { gps ->
+            gpsStatusBanner = null
+            searchQuery = ""
+            showTownsAndSuburbs = true
+            val precisionNote = gps.accuracyMeters?.let { "±${it.toInt()}m GPS" }
+                ?: if (gps.isPrecise) "Precise GPS" else "Approximate GPS"
+            val gpsCity = CityLocation(
+                name = gps.geocodedLocation.shortLabel,
+                country = gps.geocodedLocation.countryCode ?: gps.geocodedLocation.adminRegion ?: "GPS",
+                latitude = gps.latitude,
+                longitude = gps.longitude,
+                environmentType = "Phone GPS",
+                description = "${gps.geocodedLocation.displayName} (${gps.formattedCoordinates} • $precisionNote)",
+                tier = SettlementTier.SMALL_TOWN,
+                metroArea = precisionNote
+            )
+            turnMapTo(
+                targetLat = gps.latitude,
+                targetLon = gps.longitude,
+                cityMatch = gpsCity,
+                desiredZoom = 2.05f,
+                openReadingAfterTurn = true
+            )
+        },
+        onError = { err ->
+            gpsStatusBanner = err
+        }
+    )
+
     var remoteSearchHits by remember { mutableStateOf<List<CityLocation>>(emptyList()) }
+    var isSearchingRemote by remember { mutableStateOf(false) }
     LaunchedEffect(searchQuery) {
         val q = searchQuery.trim()
         if (q.length < 2) {
             remoteSearchHits = emptyList()
+            isSearchingRemote = false
             return@LaunchedEffect
         }
-        delay(350L)
-        val places = GeocodingService.searchPlaces(q, context = context, limit = 5)
+        isSearchingRemote = true
+        delay(320L)
+        val places = GeocodingService.searchPlaces(q, context = context, limit = 6)
         if (searchQuery.trim() == q) {
             remoteSearchHits = places.map { geo ->
                 CityLocation(
@@ -412,6 +452,7 @@ fun AstroMapView(
                     metroArea = geo.source.label
                 )
             }
+            isSearchingRemote = false
         }
     }
 
@@ -442,35 +483,124 @@ fun AstroMapView(
                     .background(CosmicDarkSurface)
                     .padding(horizontal = 16.dp, vertical = 8.dp)
             ) {
-                // Search Input
-                OutlinedTextField(
-                    value = searchQuery,
-                    onValueChange = { searchQuery = it },
-                    placeholder = { Text("Search city, town, or suburb (e.g. Kyoto, Sedona, Santa Monica...)", fontSize = 14.sp) },
-                    leadingIcon = {
-                        Icon(Icons.Filled.Search, contentDescription = "Search", tint = GoldPrimary)
-                    },
-                    trailingIcon = {
-                        if (searchQuery.isNotEmpty()) {
-                            IconButton(onClick = { searchQuery = "" }) {
-                                Icon(Icons.Filled.Close, contentDescription = "Clear", tint = TextMuted)
+                // Search Input + Adjacent Phone GPS Button (kept separate so right-edge typing/cursor taps never trigger GPS prompts)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedTextField(
+                        value = searchQuery,
+                        onValueChange = { searchQuery = it },
+                        placeholder = { Text("Search country, city, or region...", fontSize = 14.sp) },
+                        leadingIcon = {
+                            Icon(Icons.Filled.Search, contentDescription = "Search", tint = GoldPrimary)
+                        },
+                        trailingIcon = {
+                            if (searchQuery.isNotEmpty()) {
+                                IconButton(onClick = { searchQuery = "" }) {
+                                    Icon(Icons.Filled.Close, contentDescription = "Clear", tint = TextMuted)
+                                }
+                            }
+                        },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                        keyboardActions = KeyboardActions(
+                            onSearch = {
+                                val q = searchQuery.trim()
+                                if (q.length >= 2) {
+                                    coroutineScope.launch {
+                                        isSearchingRemote = true
+                                        val places = GeocodingService.searchPlaces(q, context = context, limit = 6)
+                                        remoteSearchHits = places.map { geo ->
+                                            CityLocation(
+                                                name = geo.shortLabel,
+                                                country = geo.countryCode ?: geo.adminRegion ?: "",
+                                                latitude = geo.latitude,
+                                                longitude = geo.longitude,
+                                                environmentType = "Geocoded",
+                                                description = geo.displayName,
+                                                tier = SettlementTier.SMALL_TOWN,
+                                                metroArea = geo.source.label
+                                            )
+                                        }
+                                        isSearchingRemote = false
+                                    }
+                                }
+                            }
+                        ),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = GoldPrimary,
+                            unfocusedBorderColor = CosmicBorder,
+                            focusedContainerColor = CosmicDarkSurfaceVariant,
+                            unfocusedContainerColor = CosmicDarkSurfaceVariant
+                        ),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("map_search_input")
+                    )
+
+                    FilledTonalIconButton(
+                        onClick = {
+                            focusManager.clearFocus()
+                            gpsRequester.requestGps()
+                        },
+                        colors = IconButtonDefaults.filledTonalIconButtonColors(
+                            containerColor = EmeraldEarth.copy(alpha = 0.20f),
+                            contentColor = EmeraldEarth
+                        ),
+                        modifier = Modifier
+                            .size(52.dp)
+                            .testTag("map_search_gps_button")
+                    ) {
+                        if (gpsRequester.isLocating) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                strokeWidth = 2.dp,
+                                color = EmeraldEarth
+                            )
+                        } else {
+                            Icon(
+                                Icons.Filled.MyLocation,
+                                contentDescription = "Use Phone GPS Coordinates",
+                                tint = EmeraldEarth
+                            )
+                        }
+                    }
+                }
+
+                gpsStatusBanner?.let { banner ->
+                    Surface(
+                        color = RoseVenus.copy(alpha = 0.14f),
+                        border = BorderStroke(1.dp, RoseVenus.copy(alpha = 0.45f)),
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 6.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = banner,
+                                color = TextWhite,
+                                fontSize = 11.sp,
+                                modifier = Modifier.weight(1f)
+                            )
+                            TextButton(
+                                onClick = { gpsStatusBanner = null },
+                                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp)
+                            ) {
+                                Text("OK", color = GoldLight, fontSize = 11.sp)
                             }
                         }
-                    },
-                    singleLine = true,
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = GoldPrimary,
-                        unfocusedBorderColor = CosmicBorder,
-                        focusedContainerColor = CosmicDarkSurfaceVariant,
-                        unfocusedContainerColor = CosmicDarkSurfaceVariant
-                    ),
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("map_search_input")
-                )
+                    }
+                }
 
-                // Search Results Dropdown
+                // Search Results Dropdown + GPS Fallback
                 if (filteredCities.isNotEmpty()) {
                     Card(
                         colors = CardDefaults.cardColors(containerColor = CosmicDarkSurfaceVariant),
@@ -480,7 +610,7 @@ fun AstroMapView(
                             .padding(top = 4.dp)
                     ) {
                         Column {
-                            filteredCities.take(5).forEach { city ->
+                            filteredCities.take(6).forEach { city ->
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -514,14 +644,14 @@ fun AstroMapView(
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
-                                            text = "${city.name}, ${city.country}",
+                                            text = if (city.country.isNotBlank()) "${city.name}, ${city.country}" else city.name,
                                             color = TextWhite,
                                             fontSize = 14.sp,
                                             fontWeight = FontWeight.Medium
                                         )
                                         if (city.metroArea != null) {
                                             Text(
-                                                text = "${city.metroArea} metro • ${city.tier.displayName}",
+                                                text = "${city.metroArea} • ${"%.3f".format(city.latitude)}°, ${"%.3f".format(city.longitude)}°",
                                                 color = AzureMercury,
                                                 fontSize = 11.sp
                                             )
@@ -538,6 +668,65 @@ fun AstroMapView(
                                         color = MysticViolet,
                                         fontSize = 12.sp
                                     )
+                                }
+                            }
+                            HorizontalDivider(color = CosmicBorder.copy(alpha = 0.5f))
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { gpsRequester.requestGps() }
+                                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    Icons.Filled.MyLocation,
+                                    contentDescription = null,
+                                    tint = EmeraldEarth,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = "Not listed? Use my phone's GPS coordinates",
+                                    color = GoldLight,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                        }
+                    }
+                } else if (searchQuery.trim().length >= 2) {
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = CosmicDarkSurfaceVariant),
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 4.dp)
+                    ) {
+                        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (isSearchingRemote) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = GoldPrimary)
+                                    Text(
+                                        text = "Searching countries & cities for \"${searchQuery.trim()}\"...",
+                                        color = TextMuted,
+                                        fontSize = 12.sp
+                                    )
+                                }
+                            } else {
+                                Text(
+                                    text = "Couldn't find \"${searchQuery.trim()}\". Try adding country (e.g. Lagos, Nigeria) or use your phone's GPS coordinates:",
+                                    color = TextMuted,
+                                    fontSize = 12.sp
+                                )
+                                OutlinedButton(
+                                    onClick = { gpsRequester.requestGps() },
+                                    border = BorderStroke(1.dp, EmeraldEarth),
+                                    shape = RoundedCornerShape(10.dp),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Icon(Icons.Filled.MyLocation, contentDescription = null, tint = EmeraldEarth, modifier = Modifier.size(16.dp))
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text("Use Phone GPS Detail Coordinates", color = TextWhite, fontSize = 12.sp)
                                 }
                             }
                         }
@@ -1253,6 +1442,24 @@ fun AstroMapView(
                     Icon(Icons.Filled.ZoomOutMap, contentDescription = "Recenter & Reset Zoom")
                 }
 
+                // Phone GPS Current Location FAB
+                SmallFloatingActionButton(
+                    onClick = { gpsRequester.requestGps() },
+                    containerColor = EmeraldEarth.copy(alpha = 0.22f),
+                    contentColor = EmeraldEarth,
+                    modifier = Modifier.testTag("map_gps_fab")
+                ) {
+                    if (gpsRequester.isLocating) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp,
+                            color = EmeraldEarth
+                        )
+                    } else {
+                        Icon(Icons.Filled.MyLocation, contentDescription = "Use Phone GPS Coordinates")
+                    }
+                }
+
                 // Heatmap Crossing Layer Toggle Button
                 SmallFloatingActionButton(
                     onClick = { showHeatmapLayer = !showHeatmapLayer },
@@ -1855,6 +2062,10 @@ fun AstroMapView(
                         openReadingAfterTurn = true
                     )
                 },
+                onUsePhoneGps = {
+                    showTransportSheet = false
+                    gpsRequester.requestGps()
+                },
                 onDismiss = { showTransportSheet = false }
             )
         }
@@ -1997,6 +2208,7 @@ fun DetailedReadingSheetContent(
     LazyColumn(
         modifier = Modifier
             .fillMaxWidth()
+            .imePadding()
             .padding(horizontal = 20.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
@@ -2042,13 +2254,22 @@ fun DetailedReadingSheetContent(
                 colors = CardDefaults.cardColors(containerColor = CosmicDarkSurfaceVariant),
                 shape = RoundedCornerShape(12.dp)
             ) {
-                Text(
-                    text = reading.readingSummary,
-                    color = TextWhite,
-                    fontSize = 14.sp,
-                    lineHeight = 21.sp,
-                    modifier = Modifier.padding(16.dp)
-                )
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text(
+                        text = "THE REAL VIBE",
+                        color = GoldPrimary,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = 0.8.sp
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = reading.readingSummary,
+                        color = TextWhite,
+                        fontSize = 14.sp,
+                        lineHeight = 21.sp
+                    )
+                }
             }
         }
 
@@ -2076,7 +2297,7 @@ fun DetailedReadingSheetContent(
         // Dominant Planetary Lines
         item {
             Text(
-                text = "Planetary Line Orbs",
+                text = "Closest Planet Lines",
                 color = GoldLight,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.SemiBold
@@ -2186,7 +2407,7 @@ fun DetailedReadingSheetContent(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = EmeraldEarth, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("🌟 The Glow-Up (Location Pros)", color = EmeraldEarth, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                            Text("🔥 The Lift (What Actually Lights Up)", color = EmeraldEarth, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                         }
                         Spacer(modifier = Modifier.height(6.dp))
                         reading.opportunities.forEach { op ->
@@ -2198,7 +2419,7 @@ fun DetailedReadingSheetContent(
                     }
                 }
 
-                // The Reality Check (Cons & Watch-Outs)
+                // The Grit (Honest Friction & Watch-Outs)
                 Card(
                     colors = CardDefaults.cardColors(containerColor = Color(0xFF451A03).copy(alpha = 0.55f)),
                     shape = RoundedCornerShape(12.dp),
@@ -2209,7 +2430,7 @@ fun DetailedReadingSheetContent(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Filled.WarningAmber, contentDescription = null, tint = Color(0xFFF97316), modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("⚠️ The Reality Check (Location Cons & Watch-Outs)", color = Color(0xFFF97316), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                            Text("🪨 The Grit (Honest Friction & Watch-Outs)", color = Color(0xFFF97316), fontSize = 14.sp, fontWeight = FontWeight.Bold)
                         }
                         Spacer(modifier = Modifier.height(6.dp))
                         reading.challenges.forEach { ch ->
@@ -2263,6 +2484,7 @@ fun DetailedReadingSheetContent(
                 onValueChange = { notesText = it },
                 label = { Text("Personal Notes & Travel Goals") },
                 placeholder = { Text("e.g. Dream sabbatical in 2027, looking for art residency...") },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = GoldPrimary,
                     unfocusedBorderColor = CosmicBorder

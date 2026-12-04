@@ -26,9 +26,9 @@ import com.example.astro.*
 import com.example.ui.theme.*
 
 private enum class HdDeepDiveTab(val label: String) {
-    TYPE_AUTH("Type & Authority"),
-    BIG_THREE("Big 3 × Profile"),
-    OPEN_CENTERS("Open Centers")
+    TYPE_AUTH("Energy & Choices"),
+    BIG_THREE("Big 3 + Style"),
+    OPEN_CENTERS("Energy Drains")
 }
 
 @Composable
@@ -96,13 +96,13 @@ fun HumanDesignDeepDiveCard(
                     Spacer(modifier = Modifier.width(10.dp))
                     Column {
                         Text(
-                            text = "Human Design & Big 3 Breakdown",
+                            text = "Human Design & Big 3 Guide",
                             color = TextWhite,
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "${chart.houseSystem.displayName} Houses • $selectedType ($selectedProfile)",
+                            text = "Plain-English guide to your energy, decisions & style",
                             color = EmeraldEarth,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Medium
@@ -129,7 +129,7 @@ fun HumanDesignDeepDiveCard(
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = if (showCustomizePicker) "Done" else "Share Type",
+                        text = if (showCustomizePicker) "Done" else "Adjust",
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold
                     )
@@ -149,13 +149,13 @@ fun HumanDesignDeepDiveCard(
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Text(
-                            text = "Already know your Energy Type, Authority, or Profile? Tap below to tailor every breakdown & sync:",
+                            text = "Already know your Human Design results? Pick them below to customize your guide:",
                             color = GoldLight,
                             fontSize = 12.sp,
                             lineHeight = 16.sp
                         )
 
-                        Text("ENERGY TYPE", color = TextMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Text("ENERGY TYPE (HOW YOUR BATTERY RUNS)", color = TextMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -181,7 +181,7 @@ fun HumanDesignDeepDiveCard(
                             }
                         }
 
-                        Text("INNER AUTHORITY", color = TextMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Text("DECISION STYLE (INNER AUTHORITY)", color = TextMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -200,7 +200,7 @@ fun HumanDesignDeepDiveCard(
                             }
                         }
 
-                        Text("PROFILE LINE PAIR", color = TextMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Text("PERSONALITY STYLE (PROFILE NUMBERS)", color = TextMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -227,9 +227,9 @@ fun HumanDesignDeepDiveCard(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                HdMetricChip("TYPE", selectedType, Modifier.weight(1f))
-                HdMetricChip("AUTHORITY", selectedAuthority, Modifier.weight(1f))
-                HdMetricChip("PROFILE", selectedProfile, Modifier.weight(0.72f))
+                HdMetricChip("BATTERY TYPE", selectedType, Modifier.weight(1f))
+                HdMetricChip("DECISION STYLE", selectedAuthority, Modifier.weight(1f))
+                HdMetricChip("STYLE PAIR", selectedProfile, Modifier.weight(0.72f))
             }
 
             // Section Sub-Tabs
@@ -283,7 +283,7 @@ fun HumanDesignDeepDiveCard(
                     val moon = chart.placements.first { it.planet == PlanetType.MOON }.sign.displayName
                     val rising = chart.risingSign.displayName
                     onAskAiDeepDive(
-                        "Give me a personalized coaching plan for my $selectedType with $selectedAuthority Authority ($selectedProfile Profile), $sun Sun / $moon Moon / $rising Rising (${chart.houseSystem.displayName} Houses), and practical tips for protecting my ${guidance.openCenters.size} open centers (${guidance.openCenters.joinToString(", ")}) when traveling."
+                        "Explain in friendly, everyday language what being a $selectedType with $selectedAuthority decision style ($selectedProfile profile) and $sun Sun / $moon Moon / $rising Rising (${chart.houseSystem.displayName} houses) means for my energy, relationships, and travel."
                     )
                 },
                 colors = ButtonDefaults.buttonColors(
@@ -299,7 +299,7 @@ fun HumanDesignDeepDiveCard(
             ) {
                 Icon(Icons.Filled.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("Ask AI Advisor About My Type & Open Centers", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text("Ask AI Advisor in Plain English", fontSize = 12.sp, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -309,10 +309,17 @@ fun HumanDesignDeepDiveCard(
 private fun TypeAndAuthorityContent(guidance: FullHumanDesignGuidance) {
     val ta = guidance.typeAuthority
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(
+            text = "Quick translation: 'Type' is how your daily energy works best. 'Authority' is simply the best gut-check method to trust before saying yes.",
+            color = TextMuted,
+            fontSize = 11.sp,
+            lineHeight = 16.sp
+        )
+
         InsightBlockCard(
-            title = "${ta.energyType} Aura & Strategy",
+            title = "How Your ${ta.energyType} Energy Works",
             accent = GoldLight,
-            body = "Strategy: ${ta.strategySummary}\n\nAura Feel: ${ta.auraMechanics}"
+            body = "Best Approach: ${ta.strategySummary}\n\nYour Vibe in a Room: ${ta.auraMechanics}"
         )
 
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -323,7 +330,7 @@ private fun TypeAndAuthorityContent(guidance: FullHumanDesignGuidance) {
                 modifier = Modifier.weight(1f)
             ) {
                 Column(modifier = Modifier.padding(10.dp)) {
-                    Text("ALIGNED SIGNATURE", color = EmeraldEarth, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text("WHEN YOU'RE IN FLOW", color = EmeraldEarth, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     Spacer(modifier = Modifier.height(3.dp))
                     Text(ta.signatureState, color = TextWhite, fontSize = 11.sp, lineHeight = 15.sp)
                 }
@@ -335,7 +342,7 @@ private fun TypeAndAuthorityContent(guidance: FullHumanDesignGuidance) {
                 modifier = Modifier.weight(1f)
             ) {
                 Column(modifier = Modifier.padding(10.dp)) {
-                    Text("NOT-SELF WARNING", color = Color(0xFFFCA5A5), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text("BURNOUT WARNING SIGN", color = Color(0xFFFCA5A5), fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     Spacer(modifier = Modifier.height(3.dp))
                     Text(ta.notSelfWarning, color = TextWhite, fontSize = 11.sp, lineHeight = 15.sp)
                 }
@@ -343,13 +350,13 @@ private fun TypeAndAuthorityContent(guidance: FullHumanDesignGuidance) {
         }
 
         InsightBlockCard(
-            title = "${ta.authority} Decision Compass",
+            title = "How You Best Make Decisions (${ta.authority})",
             accent = MysticViolet,
-            body = "${ta.authorityMechanics}\n\n• Clean YES: ${ta.yesSignal}\n• Clean NO: ${ta.noSignal}"
+            body = "${ta.authorityMechanics}\n\n• Green Light (YES): ${ta.yesSignal}\n• Red Flag (NO): ${ta.noSignal}"
         )
 
         InsightBlockCard(
-            title = "How Your Type + Authority Work Together",
+            title = "Putting Your Energy & Decisions Together",
             accent = EmeraldEarth,
             body = ta.typeAuthoritySynergy
         )
@@ -362,15 +369,15 @@ private fun TypeAndAuthorityContent(guidance: FullHumanDesignGuidance) {
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("ENERGY CENTERS SNAPSHOT", color = GoldLight, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Text("YOUR 9 ENERGY CENTERS (BUILT-IN VS. SPONGE MODE)", color = GoldLight, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 Text(
-                    text = "Defined (Consistent Broadcast): ${if (guidance.definedCenters.isEmpty()) "None (Pure Lunar Mirror)" else guidance.definedCenters.joinToString(" • ")}",
+                    text = "Steady & Built-In (Consistent traits): ${if (guidance.definedCenters.isEmpty()) "None — you reflect your surroundings like a mirror" else guidance.definedCenters.joinToString(" • ")}",
                     color = EmeraldEarth,
                     fontSize = 11.sp,
                     lineHeight = 16.sp
                 )
                 Text(
-                    text = "Open / Undefined (Empathic Antennas): ${guidance.openCenters.joinToString(" • ")}",
+                    text = "Sponge Mode (Where you pick up others' moods & energy): ${guidance.openCenters.joinToString(" • ")}",
                     color = Color(0xFFFDE68A),
                     fontSize = 11.sp,
                     lineHeight = 16.sp
@@ -386,6 +393,8 @@ private fun BigThreeProfileIntersectionContent(
     guidance: FullHumanDesignGuidance
 ) {
     val inter = guidance.bigThreeIntersection
+    val firstNum = inter.profileCode.substringBefore("/")
+    val secondNum = inter.profileCode.substringAfter("/", "")
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Surface(
             color = Color(0xFF1E1B4B),
@@ -394,29 +403,37 @@ private fun BigThreeProfileIntersectionContent(
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("PROFILE × ASTROLOGY ARCHETYPE", color = MysticViolet, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                Text("YOUR PERSONALITY STYLE + ZODIAC BIG 3", color = MysticViolet, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 Text(inter.profileTitle, color = GoldLight, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                if (secondNum.isNotBlank()) {
+                    Text(
+                        text = "What the numbers mean: $firstNum is how you feel yourself operating; $secondNum is the natural vibe others notice in you.",
+                        color = TextMuted,
+                        fontSize = 11.sp,
+                        lineHeight = 15.sp
+                    )
+                }
                 Text(inter.elementHarmonyNote, color = Color(0xFFE2E8F0), fontSize = 12.sp, lineHeight = 17.sp)
             }
         }
 
         InsightBlockCard(
-            title = "☀️ Sun Sign × Conscious Profile Line",
+            title = "☀️ Core Personality (Sun Sign + Everyday Style)",
             accent = Color(0xFFFFD700),
             body = inter.sunIntersection
         )
         InsightBlockCard(
-            title = "🌙 Moon Sign × Unconscious Body Line",
+            title = "🌙 Inner Comfort (Moon Sign + How You Unwind)",
             accent = Color(0xFFD1D5DB),
             body = inter.moonIntersection
         )
         InsightBlockCard(
-            title = "⬆️ Rising Sign × ${guidance.typeAuthority.energyType} Aura",
+            title = "⬆️ First Impression (Rising Sign + ${guidance.typeAuthority.energyType} Vibe)",
             accent = Color(0xFFA855F7),
             body = inter.risingIntersection
         )
         InsightBlockCard(
-            title = "🏠 ${chart.houseSystem.displayName} vs Alternate House System Shift",
+            title = "🏠 Life Chapters (${chart.houseSystem.displayName} vs Whole/Placidus)",
             accent = EmeraldEarth,
             body = inter.houseSystemNote
         )
@@ -431,6 +448,13 @@ private fun OpenCentersPlaybookContent(
     var expandedCenter by remember { mutableStateOf(guidance.openCenterPlaybook.firstOrNull()?.centerName) }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(
+            text = "Any center in 'Sponge Mode' absorbs stress, rush, or moods from people nearby. Tap a card below to see warning signs and quick resets.",
+            color = TextMuted,
+            fontSize = 11.sp,
+            lineHeight = 16.sp
+        )
+
         Surface(
             color = Color(0xFF451A03).copy(alpha = 0.4f),
             shape = RoundedCornerShape(12.dp),
@@ -441,7 +465,7 @@ private fun OpenCentersPlaybookContent(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Filled.BatteryChargingFull, contentDescription = null, tint = Color(0xFFFBBF24), modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Drained by Your Environment? ($environment Reset)", color = Color(0xFFFDE68A), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Text("Wiped Out by Crowds? ($environment Recharge)", color = Color(0xFFFDE68A), fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 }
                 Text(
                     text = guidance.environmentDecompressionProtocol,
@@ -497,19 +521,19 @@ private fun OpenCentersPlaybookContent(
                         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             HorizontalDivider(color = CosmicBorder)
                             Text(
-                                text = "⚠️ Early Warning: ${item.fatigueWarningSign}",
+                                text = "⚠️ Watch Out For: ${item.fatigueWarningSign}",
                                 color = Color(0xFFFCA5A5),
                                 fontSize = 11.sp,
                                 lineHeight = 16.sp
                             )
                             Text(
-                                text = "✅ Practical Reset: ${item.practicalResetHabit}",
+                                text = "✅ Easy Reset: ${item.practicalResetHabit}",
                                 color = Color(0xFFA7F3D0),
                                 fontSize = 11.sp,
                                 lineHeight = 16.sp
                             )
                             Text(
-                                text = "✈️ Travel / Venue Tip: ${item.travelBoundaryTip}",
+                                text = "✈️ Travel Tip: ${item.travelBoundaryTip}",
                                 color = Color(0xFFC7D2FE),
                                 fontSize = 11.sp,
                                 lineHeight = 16.sp

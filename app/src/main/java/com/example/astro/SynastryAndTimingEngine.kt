@@ -164,28 +164,27 @@ object SynastryAndTimingEngine {
 
         val (hdTitle, hdText) = buildHumanDesignPairDynamic(userHdType, friendHdType, friend.name)
 
+        val cityReality = CityVibeRealityEngine.cityRealityFor(locationName)
         val greenFlags = mutableListOf<String>()
         val friction = mutableListOf<String>()
 
         greenFlags.add(
-            "Double chart boost: You score ${userReading.overallResonanceScore}/100 and ${friend.name} scores ${friendReading.overallResonanceScore}/100 in $locationName."
+            "Shared Lift: You hit ${userReading.overallResonanceScore}/100 and ${friend.name} hits ${friendReading.overallResonanceScore}/100 in $locationName — ${cityReality.realLift}"
         )
         sharedLines.firstOrNull()?.let {
-            greenFlags.add("Crossed meridian magic: ${it.userLine} + ${it.friendLine} makes shared dinners, sightseeing, and group photos feel effortless.")
+            greenFlags.add("Line overlap: ${it.userLine} + ${it.friendLine} keeps dinners, wandering, and big moments flowing without forced small talk.")
         }
-        greenFlags.add("Brunch chemistry: $userSun Sun traveling with $friendSun Sun keeps conversation lively without awkward silences.")
+        greenFlags.add("Day-to-day chemistry: $userSun Sun + $friendSun Sun balances energy cleanly without dead air.")
 
         val userMarsOrSaturn = userTopLines.firstOrNull { it.line.planet == PlanetType.MARS || it.line.planet == PlanetType.SATURN }
         val friendMarsOrUranus = friendTopLines.firstOrNull { it.line.planet == PlanetType.MARS || it.line.planet == PlanetType.URANUS }
         if (userMarsOrSaturn != null) {
-            friction.add("Your ${userMarsOrSaturn.line.label} can make you want a structured itinerary—agree on flex downtime before landing.")
+            friction.add("Real Grit: Your ${userMarsOrSaturn.line.label} makes you want a tight game plan — agree on slack time before landing.")
         }
         if (friendMarsOrUranus != null) {
-            friction.add("${friend.name}'s ${friendMarsOrUranus.line.label} may spark sudden spontaneous detours—build wiggle room in reservations.")
+            friction.add("Real Grit: ${friend.name}'s ${friendMarsOrUranus.line.label} brings last-minute plot twists — leave wiggle room in bookings.")
         }
-        if (friction.isEmpty()) {
-            friction.add("Keep morning coffee solo time sacred if one of you wakes up energized while the other needs slow mornings.")
-        }
+        friction.add("On the ground in $locationName: ${cityReality.realGrit}")
 
         val bonusBoost = if (sharedLines.any { it.harmonyRating >= 85 }) 4 else 0
         val combinedScore = (((userReading.overallResonanceScore + friendReading.overallResonanceScore) / 2.0) + bonusBoost)
@@ -193,9 +192,9 @@ object SynastryAndTimingEngine {
             .coerceIn(52, 99)
 
         val verdict = when {
-            combinedScore >= 88 -> "Book the flights immediately! $locationName lights up both your charts ($combinedScore/100)—pure main-character buddy-trip energy."
-            combinedScore >= 76 -> "Strong group-trip winner ($combinedScore/100)! Balanced fun during the day and great debriefs over dinner."
-            else -> "Cool adventure with complementary pacing ($combinedScore/100)—just align on wake-up times and chill solo blocks first."
+            combinedScore >= 88 -> "Lock the dates ($combinedScore/100): $locationName fires on both your charts — high shared Lift, manageable Grit."
+            combinedScore >= 76 -> "Solid crew pick ($combinedScore/100): strong daytime momentum and easy nights if you respect each other's recharge pace."
+            else -> "Good adventure with real trade-offs ($combinedScore/100) — split morning routines when needed and meet back up for dinner."
         }
 
         return FriendCompatibilityReport(
@@ -226,7 +225,7 @@ object SynastryAndTimingEngine {
                     "Plans move fast! Just give each other a quick text before booking surprises or switching neighborhoods so nobody feels blindsided."
             pairSet.count { it.contains("generator") } >= 1 ->
                 "High-Battery Explorer Vibes" to
-                    "You both feed off genuine excitement—follow the 'fuck yes' gut instinct on neighborhoods instead of forcing rigid tourist checklists."
+                    "You both feed off genuine excitement—follow that excited 'hell yes!' gut instinct on neighborhoods instead of forcing rigid tourist checklists."
             else ->
                 "$userType × $friendType Balance" to
                     "Let $friendName's $friendType rhythm balance your $userType cadence—alternate structured reservations with open wander afternoons."
@@ -295,7 +294,7 @@ object SynastryAndTimingEngine {
             }
 
             val dateLabel = "${rangeFmt.format(startCal.time)} – ${rangeFmt.format(endCal.time)}"
-            val cosmicWhy = "Transiting harmonics light up your ${inf.line.label} axis near $locationName (${"%.0f".format(inf.distanceKm)} km orb), lifting your ${reading.dominantTheme.lowercase()} vibe to $score%."
+            val cosmicWhy = "Good sky timing lights up your ${inf.line.label} line near $locationName (${"%.0f".format(inf.distanceKm)} km away), lifting your ${reading.dominantTheme.lowercase()} vibe to $score%."
 
             windows.add(
                 AuspiciousTravelWindow(
@@ -385,9 +384,9 @@ object SynastryAndTimingEngine {
                         val orbBonus = ((maxOrbDeg - orb) / maxOrbDeg * 14.0).roundToInt().coerceIn(1, 14)
                         val harmonyScore = (66 + aspectHarmonic + planetHarmonic + orbBonus).coerceIn(62, 99)
 
-                        val summary = "Transiting ${tPlanet.displayName} (${"%.1f".format(tDegInSign)}° ${tSign.displayName}) " +
-                            "forms a ${asp.displayName} (${"%.1f".format(orb)}° orb) to your Natal ${natal.planet.displayName} " +
-                            "in ${natal.sign.displayName} (House ${natal.house}). ${asp.brunchMeaning}"
+                        val summary = "Today's ${tPlanet.displayName} in ${tSign.displayName} (${"%.1f".format(tDegInSign)}°) " +
+                            "makes a ${asp.displayName} (${"%.1f".format(orb)}° apart) to your birth ${natal.planet.displayName} " +
+                            "in ${natal.sign.displayName} (Life Area #${natal.house}). ${asp.brunchMeaning}"
 
                         rawAspects.add(
                             DailyTransitAspect(

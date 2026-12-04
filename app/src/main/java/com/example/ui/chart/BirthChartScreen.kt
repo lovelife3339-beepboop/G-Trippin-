@@ -10,18 +10,26 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -32,6 +40,7 @@ import com.example.data.model.UserProfile
 import com.example.data.remote.GeocodedLocation
 import com.example.data.remote.GeocodingService
 import com.example.ui.theme.*
+import com.example.util.rememberDeviceGpsRequester
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -50,24 +59,56 @@ fun BirthChartScreen(
     onOpenAlmanac: () -> Unit = {}
 ) {
     val context = LocalContext.current
+    val focusManager = LocalFocusManager.current
     val coroutineScope = rememberCoroutineScope()
     val prefsStore = remember(context) { UserPreferencesStore(context) }
     val storedHouseName by prefsStore.preferredHouseSystemName.collectAsStateWithLifecycle(initialValue = "PLACIDUS")
     val activeHouseSystem = remember(storedHouseName) { HouseSystem.fromStoredName(storedHouseName) }
 
-    var birthDateInput by remember(userProfile) { mutableStateOf(userProfile?.birthDate ?: "1995-06-21") }
-    var birthTimeInput by remember(userProfile) { mutableStateOf(userProfile?.birthTime ?: "14:30") }
-    var birthCityInput by remember(userProfile) { mutableStateOf(userProfile?.birthCity ?: "New York, USA") }
+    var hasUserEdited by rememberSaveable { mutableStateOf(false) }
+    var lastSeededKey by rememberSaveable { mutableStateOf<String?>(null) }
 
-    var selectedHdType by remember(userProfile) { mutableStateOf(userProfile?.humanDesignType ?: "") }
-    var selectedHdAuthority by remember(userProfile) { mutableStateOf(userProfile?.humanDesignAuthority ?: "") }
-    var selectedHdProfile by remember(userProfile) { mutableStateOf(userProfile?.humanDesignProfile ?: "") }
-    var selectedHdEnvironment by remember(userProfile) { mutableStateOf(userProfile?.humanDesignEnvironment ?: "") }
+    var birthDateInput by rememberSaveable { mutableStateOf(userProfile?.birthDate ?: "1995-06-21") }
+    var birthTimeInput by rememberSaveable { mutableStateOf(userProfile?.birthTime ?: "14:30") }
+    var birthCityInput by rememberSaveable { mutableStateOf(userProfile?.birthCity ?: "New York, USA") }
+
+    var selectedHdType by rememberSaveable { mutableStateOf(userProfile?.humanDesignType ?: "") }
+    var selectedHdAuthority by rememberSaveable { mutableStateOf(userProfile?.humanDesignAuthority ?: "") }
+    var selectedHdProfile by rememberSaveable { mutableStateOf(userProfile?.humanDesignProfile ?: "") }
+    var selectedHdEnvironment by rememberSaveable { mutableStateOf(userProfile?.humanDesignEnvironment ?: "") }
+
+    LaunchedEffect(userProfile) {
+        val profile = userProfile ?: return@LaunchedEffect
+        val key = "${profile.userId}|${profile.birthDate}|${profile.birthTime}|${profile.birthCity}|${profile.humanDesignType}|${profile.humanDesignAuthority}|${profile.humanDesignProfile}|${profile.humanDesignEnvironment}"
+        if (!hasUserEdited && lastSeededKey != key) {
+            lastSeededKey = key
+            birthDateInput = profile.birthDate ?: "1995-06-21"
+            birthTimeInput = profile.birthTime ?: "14:30"
+            birthCityInput = profile.birthCity ?: "New York, USA"
+            selectedHdType = profile.humanDesignType ?: ""
+            selectedHdAuthority = profile.humanDesignAuthority ?: ""
+            selectedHdProfile = profile.humanDesignProfile ?: ""
+            selectedHdEnvironment = profile.humanDesignEnvironment ?: ""
+        }
+    }
 
     var geocodedLocation by remember(birthCityInput) {
         mutableStateOf(GeocodingService.getCachedLocationOrNull(birthCityInput))
     }
     var isGeocoding by remember { mutableStateOf(false) }
+    var gpsStatusMessage by remember { mutableStateOf<String?>(null) }
+
+    val gpsRequester = rememberDeviceGpsRequester(
+        onResult = { gps ->
+            gpsStatusMessage = null
+            hasUserEdited = true
+            birthCityInput = gps.geocodedLocation.displayName
+            geocodedLocation = gps.geocodedLocation
+        },
+        onError = { err ->
+            gpsStatusMessage = err
+        }
+    )
 
     LaunchedEffect(birthCityInput) {
         val query = birthCityInput.trim()
@@ -147,6 +188,7 @@ fun BirthChartScreen(
     )
 
     fun recalculateAndSave() {
+        focusManager.clearFocus()
         coroutineScope.launch {
             isGeocoding = true
             val resolved = GeocodingService.geocode(birthCityInput, context = context)
@@ -161,6 +203,7 @@ fun BirthChartScreen(
                 birthLon = resolved.longitude,
                 timeZoneIdOverride = resolved.timeZoneId
             )
+            hasUserEdited = false
             selectedHdType = updated.humanDesignType
             selectedHdAuthority = updated.humanDesignAuthority
             selectedHdProfile = updated.humanDesignProfile
@@ -188,6 +231,7 @@ fun BirthChartScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 14.dp)
                 .testTag("birth_chart_screen"),
@@ -221,13 +265,13 @@ fun BirthChartScreen(
                             Spacer(modifier = Modifier.width(12.dp))
                             Column {
                                 Text(
-                                    text = "Your Cosmic Blueprint",
+                                    text = "Your Birth Chart & Energy Guide",
                                     color = TextWhite,
                                     fontSize = 18.sp,
                                     fontWeight = FontWeight.Bold
                                 )
                                 Text(
-                                    text = "Brunch Edition • Plain English & No Jargon",
+                                    text = "Plain English • Zero Astrology Jargon Needed",
                                     color = GoldLight,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold
@@ -249,7 +293,7 @@ fun BirthChartScreen(
 
                     Spacer(modifier = Modifier.height(10.dp))
                     Text(
-                        text = "Think of your chart like chatting over mimosas with your besties: here's how your planets actually behave, your Human Design superpowers, and which cities match your highest vibe.",
+                        text = "No confusing chart-speak here: see what every planet in your chart actually means in everyday life, how your Human Design battery works, and which cities fit you best.",
                         color = Color(0xFFE2E8F0),
                         fontSize = 13.sp,
                         lineHeight = 18.sp
@@ -311,7 +355,7 @@ fun BirthChartScreen(
                         }
 
                         Text(
-                            text = "Enter your exact birth time (hours & minutes) and city. We automatically calculate the planetary alignments and Greenwich Sidereal Time (no longitude math required!).",
+                            text = "Drop in your birth date, exact time, and city. We automatically look up your city's map coordinates and time zone to line up your sky snapshot—no math needed.",
                             color = TextMuted,
                             fontSize = 12.sp,
                             lineHeight = 16.sp
@@ -321,10 +365,18 @@ fun BirthChartScreen(
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             OutlinedTextField(
                                 value = birthDateInput,
-                                onValueChange = { birthDateInput = it },
+                                onValueChange = { hasUserEdited = true; birthDateInput = it },
                                 label = { Text("Birth Date (YYYY-MM-DD)") },
                                 modifier = Modifier.weight(1.2f),
                                 singleLine = true,
+                                keyboardOptions = KeyboardOptions(
+                                    keyboardType = KeyboardType.Text,
+                                    autoCorrectEnabled = false,
+                                    imeAction = ImeAction.Next
+                                ),
+                                keyboardActions = KeyboardActions(
+                                    onNext = { focusManager.moveFocus(FocusDirection.Right) }
+                                ),
                                 colors = OutlinedTextFieldDefaults.colors(
                                     focusedBorderColor = GoldPrimary,
                                     unfocusedBorderColor = CosmicBorder
@@ -333,11 +385,19 @@ fun BirthChartScreen(
 
                             OutlinedTextField(
                                 value = birthTimeInput,
-                                onValueChange = { birthTimeInput = it },
+                                onValueChange = { hasUserEdited = true; birthTimeInput = it },
                                 label = { Text("Exact Time (HH:MM)") },
                                 placeholder = { Text("14:30") },
                                 modifier = Modifier.weight(1f),
                                 singleLine = true,
+                                keyboardOptions = KeyboardOptions(
+                                    keyboardType = KeyboardType.Text,
+                                    autoCorrectEnabled = false,
+                                    imeAction = ImeAction.Next
+                                ),
+                                keyboardActions = KeyboardActions(
+                                    onNext = { focusManager.moveFocus(FocusDirection.Down) }
+                                ),
                                 colors = OutlinedTextFieldDefaults.colors(
                                     focusedBorderColor = GoldPrimary,
                                     unfocusedBorderColor = CosmicBorder
@@ -354,7 +414,7 @@ fun BirthChartScreen(
                                 val timeVal = preset.take(5)
                                 FilterChip(
                                     selected = birthTimeInput == timeVal,
-                                    onClick = { birthTimeInput = timeVal },
+                                    onClick = { hasUserEdited = true; birthTimeInput = timeVal },
                                     label = { Text(preset.substringBefore(" "), fontSize = 11.sp) },
                                     colors = FilterChipDefaults.filterChipColors(
                                         selectedContainerColor = GoldPrimary.copy(alpha = 0.25f),
@@ -367,11 +427,20 @@ fun BirthChartScreen(
                         // Birth City Input
                         OutlinedTextField(
                             value = birthCityInput,
-                            onValueChange = { birthCityInput = it },
+                            onValueChange = { hasUserEdited = true; birthCityInput = it },
                             label = { Text("Birth City, State & Country") },
                             placeholder = { Text("e.g. Jackson, Mississippi or Paris, France") },
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true,
+                            keyboardOptions = KeyboardOptions(
+                                capitalization = KeyboardCapitalization.Words,
+                                keyboardType = KeyboardType.Text,
+                                autoCorrectEnabled = false,
+                                imeAction = ImeAction.Done
+                            ),
+                            keyboardActions = KeyboardActions(
+                                onDone = { focusManager.clearFocus() }
+                            ),
                             leadingIcon = {
                                 Icon(Icons.Filled.LocationCity, contentDescription = null, tint = GoldPrimary)
                             },
@@ -385,6 +454,7 @@ fun BirthChartScreen(
                                 } else {
                                     IconButton(
                                         onClick = {
+                                            focusManager.clearFocus()
                                             coroutineScope.launch {
                                                 isGeocoding = true
                                                 geocodedLocation = GeocodingService.geocode(
@@ -442,6 +512,32 @@ fun BirthChartScreen(
                             }
                         }
 
+                        OutlinedButton(
+                            onClick = { gpsRequester.requestGps() },
+                            border = BorderStroke(1.dp, EmeraldEarth.copy(alpha = 0.7f)),
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("chart_use_gps_button")
+                        ) {
+                            if (gpsRequester.isLocating) {
+                                CircularProgressIndicator(modifier = Modifier.size(15.dp), strokeWidth = 2.dp, color = EmeraldEarth)
+                            } else {
+                                Icon(Icons.Filled.MyLocation, contentDescription = null, tint = EmeraldEarth, modifier = Modifier.size(15.dp))
+                            }
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = if (gpsRequester.isLocating) "Locking Phone GPS Coordinates..." else "Can't find city? Use Phone GPS Coordinates",
+                                color = EmeraldEarth,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+
+                        gpsStatusMessage?.let { msg ->
+                            Text(text = msg, color = RoseVenus, fontSize = 11.sp)
+                        }
+
                         // Popular City Suggestion Chips
                         LazyRow(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -471,11 +567,11 @@ fun BirthChartScreen(
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text("INTEGRATED HUMAN DESIGN CALCULATION", color = MysticViolet, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                                    Text("Gate ${liveHdResult.consciousSunGate}.${liveHdResult.consciousSunLine}", color = GoldLight, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                    Text("HUMAN DESIGN SNAPSHOT", color = MysticViolet, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                    Text("Sun Gate #${liveHdResult.consciousSunGate} • Style ${liveHdResult.profile}", color = GoldLight, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                 }
                                 Text(
-                                    text = "${liveHdResult.type} • ${liveHdResult.authority} • ${liveHdResult.profile} • ${liveHdResult.environment}",
+                                    text = "${liveHdResult.type} • ${liveHdResult.authority} decisions • ${liveHdResult.environment}",
                                     color = TextWhite,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.SemiBold
@@ -515,11 +611,17 @@ fun BirthChartScreen(
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
                     Text(
-                        text = "THE BIG THREE AT BRUNCH",
+                        text = "YOUR BIG THREE (THE BASICS)",
                         color = GoldLight,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 1.sp
+                    )
+                    Text(
+                        text = "Your core personality (Sun), how you feel inside (Moon), and the first impression you give (Rising).",
+                        color = TextMuted,
+                        fontSize = 11.sp,
+                        lineHeight = 15.sp
                     )
                     Spacer(modifier = Modifier.height(10.dp))
 
@@ -528,25 +630,25 @@ fun BirthChartScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         BigThreePill(
-                            title = "SUN (${"%.1f".format(sunPlacement.degreeInSign)}°)",
+                            title = "Core You (${"%.1f".format(sunPlacement.degreeInSign)}°)",
                             sign = sunPlacement.sign.displayName,
-                            symbol = "☉",
+                            symbol = "☉ Sun",
                             color = Color(0xFFFFD700),
                             modifier = Modifier.weight(1f),
                             onClick = { selectedPlanet = PlanetType.SUN }
                         )
                         BigThreePill(
-                            title = "MOON (${"%.1f".format(moonPlacement.degreeInSign)}°)",
+                            title = "Inner Feelings (${"%.1f".format(moonPlacement.degreeInSign)}°)",
                             sign = moonPlacement.sign.displayName,
-                            symbol = "☽",
+                            symbol = "☽ Moon",
                             color = Color(0xFFD1D5DB),
                             modifier = Modifier.weight(1f),
                             onClick = { selectedPlanet = PlanetType.MOON }
                         )
                         BigThreePill(
-                            title = "RISING (${"%.1f".format(calculatedChart.ascendantDegree % 30.0)}°)",
+                            title = "First Vibe (${"%.1f".format(calculatedChart.ascendantDegree % 30.0)}°)",
                             sign = calculatedChart.risingSign.displayName,
-                            symbol = "AC",
+                            symbol = "✨ Rising",
                             color = Color(0xFFA855F7),
                             modifier = Modifier.weight(1f),
                             onClick = { selectedPlanet = PlanetType.SUN }
@@ -554,7 +656,7 @@ fun BirthChartScreen(
                     }
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = "MC Midheaven: ${calculatedChart.midheavenSign.displayName} (${"%.1f".format(calculatedChart.midheavenDegree % 30.0)}°) • Timezone: ${calculatedChart.timeZoneId}",
+                        text = "Career & Public Vibe (Midheaven): ${calculatedChart.midheavenSign.displayName} (${"%.1f".format(calculatedChart.midheavenDegree % 30.0)}°) • Timezone: ${calculatedChart.timeZoneId}",
                         color = TextMuted,
                         fontSize = 11.sp
                     )
@@ -581,7 +683,7 @@ fun BirthChartScreen(
                             Icon(Icons.Filled.PieChart, contentDescription = null, tint = GoldPrimary, modifier = Modifier.size(20.dp))
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "Interactive Natal Chart Wheel",
+                                text = "Your Birth Chart Wheel",
                                 color = TextWhite,
                                 fontSize = 16.sp,
                                 fontWeight = FontWeight.Bold
@@ -589,12 +691,21 @@ fun BirthChartScreen(
                         }
 
                         Text(
-                            text = "Tap to inspect",
+                            text = "Tap any planet",
                             color = GoldLight,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold
                         )
                     }
+
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = "Think of the 12 slices ('Houses') as 12 chapters of life—like money, home, dating, and career. AC = First Impression, MC = Career Path.",
+                        color = TextMuted,
+                        fontSize = 11.sp,
+                        lineHeight = 15.sp,
+                        modifier = Modifier.fillMaxWidth()
+                    )
 
                     Spacer(modifier = Modifier.height(8.dp))
 
@@ -615,7 +726,7 @@ fun BirthChartScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = "HOUSE SYSTEM",
+                                    text = "SLICE STYLE",
                                     color = GoldLight,
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold,
@@ -737,7 +848,7 @@ fun BirthChartScreen(
                                         fontWeight = FontWeight.Bold
                                     )
                                     Text(
-                                        text = "House ${currentPlacement.house} • ${"%.1f".format(currentPlacement.degreeInSign)}° ${currentPlacement.sign.symbol}",
+                                        text = "House ${currentPlacement.house} (${plainHouseTopic(currentPlacement.house)}) • ${"%.1f".format(currentPlacement.degreeInSign)}°${if (currentPlacement.isRetrograde) " • Reflective (Retrograde)" else ""}",
                                         color = Color(currentPlacement.planet.colorHex),
                                         fontSize = 12.sp
                                     )
@@ -746,7 +857,7 @@ fun BirthChartScreen(
 
                             AssistChip(
                                 onClick = { onNavigateToMapWithPlanet(currentPlacement.planet) },
-                                label = { Text("View On Map", fontSize = 11.sp, fontWeight = FontWeight.Bold) },
+                                label = { Text("Show on Map", fontSize = 11.sp, fontWeight = FontWeight.Bold) },
                                 leadingIcon = {
                                     Icon(Icons.Filled.Explore, contentDescription = null, modifier = Modifier.size(14.dp))
                                 },
@@ -772,6 +883,15 @@ fun BirthChartScreen(
                             fontSize = 13.sp,
                             lineHeight = 19.sp
                         )
+                        if (currentPlacement.isRetrograde) {
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = "↺ Retrograde note: This planet was moving in a slow loop when you were born—meaning you process this part of life privately and thoughtfully before sharing it.",
+                                color = AzureMercury,
+                                fontSize = 11.sp,
+                                lineHeight = 15.sp
+                            )
+                        }
 
                         Spacer(modifier = Modifier.height(10.dp))
                         HorizontalDivider(color = CosmicBorder)
@@ -782,28 +902,28 @@ fun BirthChartScreen(
                             Icon(Icons.Filled.FlightTakeoff, contentDescription = null, tint = MysticViolet, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
                             Text(
-                                text = "Astrocartography Lines Activated:",
+                                text = "Map Lines Connected to This Planet:",
                                 color = MysticViolet,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold
                             )
                         }
                         Text(
-                            text = currentPlacement.astrocartographyLine,
+                            text = "${currentPlacement.astrocartographyLine} — visiting these map lines turns up this trait in real life.",
                             color = TextWhite,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Medium
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "Travel Vibe: ${currentPlacement.recommendedTravelVibe}",
+                            text = "How Places Feel Here: ${currentPlacement.recommendedTravelVibe}",
                             color = TextMuted,
                             fontSize = 12.sp
                         )
 
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "Top Global Resonance Spots: ${currentPlacement.topDestinations.joinToString(", ")}",
+                            text = "Cities Where This Shines: ${currentPlacement.topDestinations.joinToString(", ")}",
                             color = GoldLight,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold
@@ -853,14 +973,14 @@ fun BirthChartScreen(
                             Icon(Icons.Filled.Hub, contentDescription = null, tint = GoldPrimary, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
-                                text = "Astrological Aspects (${activeHouseSystem.displayName})",
+                                text = "How Your Planets Team Up (${activeHouseSystem.displayName})",
                                 color = GoldLight,
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.Bold
                             )
                         }
                         Text(
-                            text = "${calculatedChart.aspects.size} aspects",
+                            text = "${calculatedChart.aspects.size} links",
                             color = TextMuted,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold
@@ -868,7 +988,7 @@ fun BirthChartScreen(
                     }
 
                     Text(
-                        text = "Aspect house placements automatically recalculate when switching between Placidus and Whole Sign.",
+                        text = "Aspects just show which parts of your personality work together smoothly vs. challenge you to grow. Smaller ° numbers mean a stronger pull.",
                         color = TextMuted,
                         fontSize = 11.sp,
                         lineHeight = 15.sp
@@ -890,7 +1010,7 @@ fun BirthChartScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Text(
-                                        text = "${asp.planet1.symbol} ${asp.planet1.displayName} (H${asp.house1}) ${asp.aspect.displayName} ${asp.planet2.symbol} ${asp.planet2.displayName} (H${asp.house2})",
+                                        text = "${asp.planet1.symbol} ${asp.planet1.displayName} (House ${asp.house1}) + ${asp.planet2.symbol} ${asp.planet2.displayName} (House ${asp.house2})",
                                         color = TextWhite,
                                         fontSize = 12.sp,
                                         fontWeight = FontWeight.Bold,
@@ -898,14 +1018,14 @@ fun BirthChartScreen(
                                     )
                                     val orb = kotlin.math.abs(asp.exactDiffDeg - asp.aspect.angleDeg)
                                     Text(
-                                        text = "${"%.1f".format(orb)}° orb",
+                                        text = "${"%.1f".format(orb)}° match",
                                         color = Color(asp.aspect.colorHex),
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold
                                     )
                                 }
                                 Text(
-                                    text = asp.houseContextSummary,
+                                    text = "${asp.aspect.displayName} • ${asp.houseContextSummary}",
                                     color = Color(asp.aspect.colorHex),
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.SemiBold
@@ -923,7 +1043,7 @@ fun BirthChartScreen(
                     if (calculatedChart.angleAspects.isNotEmpty()) {
                         HorizontalDivider(color = CosmicBorder.copy(alpha = 0.5f))
                         Text(
-                            text = "ASCENDANT & MIDHEAVEN ANGLE ASPECTS",
+                            text = "PLANETS TIED TO YOUR FIRST IMPRESSION & CAREER",
                             color = MysticViolet,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
@@ -945,14 +1065,14 @@ fun BirthChartScreen(
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Text(
-                                            text = "${ang.planet.symbol} ${ang.planet.displayName} ${ang.aspect.displayName} ${ang.angleName}",
+                                            text = "${ang.planet.symbol} ${ang.planet.displayName} + ${ang.angleName}",
                                             color = TextWhite,
                                             fontSize = 12.sp,
                                             fontWeight = FontWeight.Bold,
                                             modifier = Modifier.weight(1f)
                                         )
                                         Text(
-                                            text = "${"%.1f".format(ang.orbDeg)}° orb",
+                                            text = "${"%.1f".format(ang.orbDeg)}° close",
                                             color = Color(ang.aspect.colorHex),
                                             fontSize = 11.sp,
                                             fontWeight = FontWeight.Bold
@@ -1070,10 +1190,10 @@ fun BirthChartScreen(
                     }
                     Spacer(modifier = Modifier.width(14.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Obscure & Advanced Charts", color = TextWhite, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                        Text("Deep-Dive & Bonus Charts", color = TextWhite, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            text = "Pre-Natal Syzygy & Conception Epoch, Harmonics (H4–H24), Primary Directions & Asteroid Returns.",
+                            text = "Pre-birth snapshots, yearly life-chapter timing & bonus asteroid cycles explained simply.",
                             color = Color(0xFFBAE6FD),
                             fontSize = 12.sp,
                             lineHeight = 16.sp
@@ -1108,10 +1228,10 @@ fun BirthChartScreen(
                     }
                     Spacer(modifier = Modifier.width(14.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Cosmic Almanac, Ephemeris & Search", color = TextWhite, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                        Text("Astrology Glossary, Sky Tables & Timing", color = TextWhite, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
-                            text = "Essential dignities, Fixed Stars, Lunar Mansions, configurable Ephemeris tables & Electional Search.",
+                            text = "Look up sign meanings, bright stars, daily planet calendars & best dates to launch plans.",
                             color = Color(0xFFA7F3D0),
                             fontSize = 12.sp,
                             lineHeight = 16.sp
@@ -1136,7 +1256,7 @@ fun BirthChartScreen(
                         Icon(Icons.Filled.CompareArrows, contentDescription = null, tint = GoldPrimary, modifier = Modifier.size(20.dp))
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Compare Your Chart to Global Locations",
+                            text = "Compare Two Cities for Your Chart",
                             color = GoldLight,
                             fontSize = 16.sp,
                             fontWeight = FontWeight.Bold
@@ -1144,7 +1264,7 @@ fun BirthChartScreen(
                     }
 
                     Text(
-                        text = "See how two different destinations treat your specific birth chart placements in plain English, so you choose the right trip or relocation haven.",
+                        text = "See in plain English how two different destinations match your personality and energy style so you pick the right trip or move.",
                         color = TextMuted,
                         fontSize = 12.sp,
                         lineHeight = 16.sp
@@ -1169,42 +1289,97 @@ fun BirthChartScreen(
                         )
                     }
 
-                    // Side-by-Side Brunch Comparison Breakdown
-                    val comparisonVerdict = getBrunchLocationComparison(
-                        cityA = compareCityA,
-                        cityB = compareCityB,
-                        sunSign = sunPlacement.sign.displayName,
-                        hdType = calculatedChart.humanDesignType,
-                        hdEnv = calculatedChart.humanDesignEnvironment
-                    )
+                    // Dynamic Real-Deal Lift & Grit Comparison Breakdown
+                    val chartOffsetForCompare = remember(birthDateInput, birthTimeInput, liveCoords) {
+                        AstrocartographyEngine.computeChartOffset(birthDateInput, birthTimeInput, liveCoords.second)
+                    }
+                    val effectiveProfileForCompare = remember(
+                        userProfile,
+                        calculatedChart,
+                        birthDateInput,
+                        birthTimeInput,
+                        birthCityInput,
+                        liveCoords
+                    ) {
+                        (userProfile ?: UserProfile()).copy(
+                            birthDate = birthDateInput,
+                            birthTime = birthTimeInput,
+                            birthCity = birthCityInput,
+                            birthLatitude = liveCoords.first,
+                            birthLongitude = liveCoords.second,
+                            humanDesignType = calculatedChart.humanDesignType,
+                            humanDesignAuthority = calculatedChart.humanDesignAuthority,
+                            humanDesignProfile = calculatedChart.humanDesignProfile,
+                            humanDesignEnvironment = calculatedChart.humanDesignEnvironment
+                        )
+                    }
+                    val comparison = remember(compareCityA, compareCityB, chartOffsetForCompare, effectiveProfileForCompare) {
+                        AstrocartographyEngine.compareCitiesRealDeal(
+                            cityAInput = compareCityA,
+                            cityBInput = compareCityB,
+                            chartOffsetDeg = chartOffsetForCompare,
+                            userProfile = effectiveProfileForCompare
+                        )
+                    }
 
                     Card(
                         colors = CardDefaults.cardColors(containerColor = Color(0xFF13102B)),
-                        shape = RoundedCornerShape(12.dp),
+                        border = BorderStroke(1.dp, GoldPrimary.copy(alpha = 0.35f)),
+                        shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Column(modifier = Modifier.padding(12.dp)) {
+                        Column(
+                            modifier = Modifier.padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
                             Text(
-                                text = "BRUNCH VERDICT: ${compareCityA.substringBefore(",")} VS ${compareCityB.substringBefore(",")}",
+                                text = "REAL-DEAL BREAKDOWN: ${comparison.cityA.cityName.uppercase()} VS ${comparison.cityB.cityName.uppercase()}",
                                 color = GoldPrimary,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
                                 letterSpacing = 1.sp
                             )
-                            Spacer(modifier = Modifier.height(6.dp))
                             Text(
-                                text = comparisonVerdict,
-                                color = Color(0xFFE2E8F0),
-                                fontSize = 12.sp,
+                                text = comparison.realDealHeadline,
+                                color = TextWhite,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
                                 lineHeight = 18.sp
                             )
+
+                            CityGritLiftMiniCard(side = comparison.cityA, accentColor = GoldPrimary)
+                            CityGritLiftMiniCard(side = comparison.cityB, accentColor = MysticViolet)
+
+                            Surface(
+                                color = GoldPrimary.copy(alpha = 0.12f),
+                                shape = RoundedCornerShape(10.dp),
+                                border = BorderStroke(1.dp, GoldPrimary.copy(alpha = 0.4f)),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column(modifier = Modifier.padding(10.dp)) {
+                                    Text(
+                                        text = "BOTTOM LINE FOR YOUR CHART",
+                                        color = GoldLight,
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        letterSpacing = 0.8.sp
+                                    )
+                                    Spacer(modifier = Modifier.height(3.dp))
+                                    Text(
+                                        text = comparison.bottomLineVerdict,
+                                        color = Color(0xFFF8FAFC),
+                                        fontSize = 12.sp,
+                                        lineHeight = 17.sp
+                                    )
+                                }
+                            }
                         }
                     }
 
                     Button(
                         onClick = {
                             onAskAiForPlacement(
-                                "Compare $compareCityA versus $compareCityB for someone with a ${sunPlacement.sign.displayName} Sun, ${calculatedChart.risingSign.displayName} Rising, and ${calculatedChart.humanDesignType} in casual brunch style with practical travel advice."
+                                "Give me the real-deal comparison between $compareCityA (${comparison.cityA.topLineLabel}, ${comparison.cityA.reading.overallResonanceScore}/100) and $compareCityB (${comparison.cityB.topLineLabel}, ${comparison.cityB.reading.overallResonanceScore}/100) for my ${sunPlacement.sign.displayName} Sun, ${calculatedChart.risingSign.displayName} Rising, and ${calculatedChart.humanDesignType} Human Design. Hand me The Lift (real upside & best moves) and The Grit (honest friction, traps, and pace reality) for each city, then give a straight bottom-line call."
                             )
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = GoldPrimary, contentColor = CosmicDarkBackground),
@@ -1213,7 +1388,7 @@ fun BirthChartScreen(
                     ) {
                         Icon(Icons.Filled.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Ask AI Consultant to Settle the Debate", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Text("Get Unfiltered AI Head-to-Head", fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     }
                 }
             }
@@ -1255,7 +1430,7 @@ private fun BigThreePill(
                 .padding(8.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(text = symbol, color = color, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text(text = symbol, color = color, fontSize = 14.sp, fontWeight = FontWeight.Bold)
             Spacer(modifier = Modifier.height(2.dp))
             Text(text = sign, color = TextWhite, fontSize = 13.sp, fontWeight = FontWeight.Bold)
             Text(text = title, color = TextMuted, fontSize = 9.sp)
@@ -1321,21 +1496,83 @@ private fun DestinationPickerBox(
     }
 }
 
-private fun getBrunchLocationComparison(
-    cityA: String,
-    cityB: String,
-    sunSign: String,
-    hdType: String,
-    hdEnv: String
-): String {
-    val cleanA = cityA.substringBefore(",")
-    val cleanB = cityB.substringBefore(",")
-
-    return """
-        ☕️ Here's the tea between $cleanA and $cleanB:
-        • $cleanA brings high-frequency expansion and deep cultural immersion. If you need clarity on your next chapter or a spiritual sabbatical, this is your sanctuary.
-        • $cleanB is pure aesthetic magnetism, romance, and good food. You'll feel inspired to create art, dress up for dinner, and meet fascinating people effortlessly.
-        • As a $hdType who thrives in $hdEnv, $cleanB gently cradles your nervous system, while $cleanA fires up your ambitious goals.
-        • Bottom line: Book $cleanA to build your empire, and book $cleanB to fall back in love with life!
-    """.trimIndent()
+private fun plainHouseTopic(house: Int): String = when (house) {
+    1 -> "Self & Fresh Starts"
+    2 -> "Money & Comfort"
+    3 -> "Chats & Short Trips"
+    4 -> "Home & Roots"
+    5 -> "Love & Hobbies"
+    6 -> "Health & Daily Routine"
+    7 -> "Partners & Close Bonds"
+    8 -> "Deep Trust & Resets"
+    9 -> "Big Travel & Learning"
+    10 -> "Career & Reputation"
+    11 -> "Friends & Community"
+    else -> "Rest & Intuition"
 }
+
+@Composable
+private fun CityGritLiftMiniCard(
+    side: CitySideTake,
+    accentColor: Color
+) {
+    Surface(
+        color = CosmicDarkSurface,
+        shape = RoundedCornerShape(10.dp),
+        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.35f)),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = side.cityName,
+                        color = TextWhite,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = "${side.topLineLabel} • ${side.bestForLabel}",
+                        color = accentColor,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(accentColor.copy(alpha = 0.18f))
+                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                ) {
+                    Text(
+                        text = "${side.reading.overallResonanceScore}/100",
+                        color = accentColor,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+
+            Text(
+                text = "THE LIFT: ${side.liftSummary}",
+                color = Color(0xFFA7F3D0),
+                fontSize = 12.sp,
+                lineHeight = 17.sp
+            )
+            Text(
+                text = "THE GRIT: ${side.gritSummary}",
+                color = Color(0xFFFED7AA),
+                fontSize = 12.sp,
+                lineHeight = 17.sp
+            )
+        }
+    }
+}
+

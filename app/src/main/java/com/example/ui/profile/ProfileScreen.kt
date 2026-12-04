@@ -8,18 +8,26 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.graphics.Color
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.astro.HumanDesignAuthority
@@ -28,6 +36,7 @@ import com.example.astro.HumanDesignType
 import com.example.data.model.UserProfile
 import com.example.data.remote.GeocodingService
 import com.example.ui.theme.*
+import com.example.util.rememberDeviceGpsRequester
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -60,23 +69,57 @@ fun ProfileScreen(
     onSignOut: () -> Unit
 ) {
     val context = LocalContext.current
+    val focusManager = LocalFocusManager.current
     val coroutineScope = rememberCoroutineScope()
 
-    var displayName by remember(userProfile) { mutableStateOf(userProfile?.displayName ?: "") }
-    var email by remember(userProfile) { mutableStateOf(userProfile?.email ?: "") }
-    var birthDate by remember(userProfile) { mutableStateOf(userProfile?.birthDate ?: "1995-06-21") }
-    var birthTime by remember(userProfile) { mutableStateOf(userProfile?.birthTime ?: "14:30") }
-    var birthCity by remember(userProfile) { mutableStateOf(userProfile?.birthCity ?: "New York, USA") }
+    var hasUserEdited by rememberSaveable { mutableStateOf(false) }
+    var lastSeededKey by rememberSaveable { mutableStateOf<String?>(null) }
 
-    var selectedHdType by remember(userProfile) { mutableStateOf(userProfile?.humanDesignType ?: "Generator") }
-    var selectedHdAuthority by remember(userProfile) { mutableStateOf(userProfile?.humanDesignAuthority ?: "Sacral") }
-    var selectedHdProfile by remember(userProfile) { mutableStateOf(userProfile?.humanDesignProfile ?: "2/4") }
-    var selectedHdEnvironment by remember(userProfile) { mutableStateOf(userProfile?.humanDesignEnvironment ?: "Shores") }
+    var displayName by rememberSaveable { mutableStateOf(userProfile?.displayName ?: "") }
+    var email by rememberSaveable { mutableStateOf(userProfile?.email ?: "") }
+    var birthDate by rememberSaveable { mutableStateOf(userProfile?.birthDate ?: "1995-06-21") }
+    var birthTime by rememberSaveable { mutableStateOf(userProfile?.birthTime ?: "14:30") }
+    var birthCity by rememberSaveable { mutableStateOf(userProfile?.birthCity ?: "New York, USA") }
+
+    var selectedHdType by rememberSaveable { mutableStateOf(userProfile?.humanDesignType ?: "Generator") }
+    var selectedHdAuthority by rememberSaveable { mutableStateOf(userProfile?.humanDesignAuthority ?: "Sacral") }
+    var selectedHdProfile by rememberSaveable { mutableStateOf(userProfile?.humanDesignProfile ?: "2/4") }
+    var selectedHdEnvironment by rememberSaveable { mutableStateOf(userProfile?.humanDesignEnvironment ?: "Shores") }
+
+    LaunchedEffect(userProfile) {
+        val profile = userProfile ?: return@LaunchedEffect
+        val key = "${profile.userId}|${profile.displayName}|${profile.email}|${profile.birthDate}|${profile.birthTime}|${profile.birthCity}|${profile.humanDesignType}|${profile.humanDesignAuthority}|${profile.humanDesignProfile}|${profile.humanDesignEnvironment}"
+        if (!hasUserEdited && lastSeededKey != key) {
+            lastSeededKey = key
+            displayName = profile.displayName
+            email = profile.email
+            birthDate = profile.birthDate ?: "1995-06-21"
+            birthTime = profile.birthTime ?: "14:30"
+            birthCity = profile.birthCity ?: "New York, USA"
+            selectedHdType = profile.humanDesignType ?: "Generator"
+            selectedHdAuthority = profile.humanDesignAuthority ?: "Sacral"
+            selectedHdProfile = profile.humanDesignProfile ?: "2/4"
+            selectedHdEnvironment = profile.humanDesignEnvironment ?: "Shores"
+        }
+    }
 
     var geocodedLocation by remember(birthCity) {
         mutableStateOf(GeocodingService.getCachedLocationOrNull(birthCity))
     }
     var isGeocoding by remember { mutableStateOf(false) }
+    var gpsStatusMessage by remember { mutableStateOf<String?>(null) }
+
+    val gpsRequester = rememberDeviceGpsRequester(
+        onResult = { gps ->
+            gpsStatusMessage = null
+            hasUserEdited = true
+            birthCity = gps.geocodedLocation.displayName
+            geocodedLocation = gps.geocodedLocation
+        },
+        onError = { err ->
+            gpsStatusMessage = err
+        }
+    )
 
     LaunchedEffect(birthCity) {
         val query = birthCity.trim()
@@ -127,6 +170,7 @@ fun ProfileScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp)
@@ -219,23 +263,51 @@ fun ProfileScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Filled.Flare, contentDescription = null, tint = GoldPrimary, modifier = Modifier.size(20.dp))
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Natal Chart Calibration", color = GoldLight, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        Text("Your Birth Info & Chart Setup", color = GoldLight, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                     }
 
                     Text(
-                        text = "Your birth date, time, and birthplace determine the Greenwich Sidereal Time (GST) rotation of all planetary lines across the world map.",
+                        text = "Your birth date, exact time, and birthplace are what map your personal planet lines across the world—so every city's vibe check actually fits you.",
                         color = TextMuted,
                         fontSize = 12.sp,
                         lineHeight = 17.sp
                     )
 
+                    OutlinedTextField(
+                        value = displayName,
+                        onValueChange = { hasUserEdited = true; displayName = it },
+                        label = { Text("Your Name") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(
+                            capitalization = KeyboardCapitalization.Words,
+                            keyboardType = KeyboardType.Text,
+                            imeAction = ImeAction.Next
+                        ),
+                        keyboardActions = KeyboardActions(
+                            onNext = { focusManager.moveFocus(FocusDirection.Down) }
+                        ),
+                        modifier = Modifier.fillMaxWidth().testTag("profile_name_input"),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = GoldPrimary,
+                            unfocusedBorderColor = CosmicBorder
+                        )
+                    )
+
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         OutlinedTextField(
                             value = birthDate,
-                            onValueChange = { birthDate = it },
+                            onValueChange = { hasUserEdited = true; birthDate = it },
                             label = { Text("Birth Date (YYYY-MM-DD)") },
                             modifier = Modifier.weight(1.2f),
                             singleLine = true,
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = KeyboardType.Text,
+                                autoCorrectEnabled = false,
+                                imeAction = ImeAction.Next
+                            ),
+                            keyboardActions = KeyboardActions(
+                                onNext = { focusManager.moveFocus(FocusDirection.Right) }
+                            ),
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedBorderColor = GoldPrimary,
                                 unfocusedBorderColor = CosmicBorder
@@ -243,10 +315,18 @@ fun ProfileScreen(
                         )
                         OutlinedTextField(
                             value = birthTime,
-                            onValueChange = { birthTime = it },
+                            onValueChange = { hasUserEdited = true; birthTime = it },
                             label = { Text("Time (HH:MM)") },
                             modifier = Modifier.weight(0.8f),
                             singleLine = true,
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = KeyboardType.Text,
+                                autoCorrectEnabled = false,
+                                imeAction = ImeAction.Next
+                            ),
+                            keyboardActions = KeyboardActions(
+                                onNext = { focusManager.moveFocus(FocusDirection.Down) }
+                            ),
                             colors = OutlinedTextFieldDefaults.colors(
                                 focusedBorderColor = GoldPrimary,
                                 unfocusedBorderColor = CosmicBorder
@@ -256,11 +336,20 @@ fun ProfileScreen(
 
                     OutlinedTextField(
                         value = birthCity,
-                        onValueChange = { birthCity = it },
+                        onValueChange = { hasUserEdited = true; birthCity = it },
                         label = { Text("Birth City, State & Country") },
                         placeholder = { Text("e.g. Jackson, Mississippi or Tokyo, Japan") },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
+                        keyboardOptions = KeyboardOptions(
+                            capitalization = KeyboardCapitalization.Words,
+                            keyboardType = KeyboardType.Text,
+                            autoCorrectEnabled = false,
+                            imeAction = ImeAction.Done
+                        ),
+                        keyboardActions = KeyboardActions(
+                            onDone = { focusManager.clearFocus() }
+                        ),
                         leadingIcon = {
                             Icon(Icons.Filled.LocationCity, contentDescription = null, tint = GoldPrimary)
                         },
@@ -274,6 +363,7 @@ fun ProfileScreen(
                             } else {
                                 IconButton(
                                     onClick = {
+                                        focusManager.clearFocus()
                                         coroutineScope.launch {
                                             isGeocoding = true
                                             geocodedLocation = GeocodingService.geocode(
@@ -299,7 +389,7 @@ fun ProfileScreen(
                         )
                     )
 
-                    // Live Geocoded Coordinates Badge
+                    // Live Geocoded Coordinates Badge + Phone GPS Option
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
@@ -310,7 +400,7 @@ fun ProfileScreen(
                     ) {
                         Icon(Icons.Filled.LocationOn, contentDescription = null, tint = GoldLight, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(8.dp))
-                        Column {
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = if (isGeocoding) {
                                     "Geocoding \"$birthCity\"..."
@@ -328,6 +418,32 @@ fun ProfileScreen(
                                 fontWeight = FontWeight.SemiBold
                             )
                         }
+                    }
+
+                    OutlinedButton(
+                        onClick = { gpsRequester.requestGps() },
+                        border = BorderStroke(1.dp, EmeraldEarth.copy(alpha = 0.7f)),
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("profile_use_gps_button")
+                    ) {
+                        if (gpsRequester.isLocating) {
+                            CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = EmeraldEarth)
+                        } else {
+                            Icon(Icons.Filled.MyLocation, contentDescription = null, tint = EmeraldEarth, modifier = Modifier.size(16.dp))
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = if (gpsRequester.isLocating) "Locking Phone GPS Coordinates..." else "Can't find city? Use Phone GPS Coordinates",
+                            color = EmeraldEarth,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+
+                    gpsStatusMessage?.let { msg ->
+                        Text(text = msg, color = RoseVenus, fontSize = 11.sp)
                     }
 
                     Row(
@@ -377,13 +493,13 @@ fun ProfileScreen(
                     Spacer(modifier = Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Interactive Birth Chart Wheel",
+                            text = "Your Birth Chart Wheel & Guide",
                             color = TextWhite,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "Dynamic 12-house wheel, planetary placements, and casual brunch explanations",
+                            text = "Your Big Three, 12 life areas, and plain-English explanations anyone can follow",
                             color = Color(0xFFC7D2FE),
                             fontSize = 12.sp,
                             lineHeight = 16.sp
@@ -410,7 +526,7 @@ fun ProfileScreen(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Filled.Psychology, contentDescription = null, tint = MysticViolet, modifier = Modifier.size(20.dp))
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Human Design Integration", color = MysticViolet, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                            Text("Your Human Design Summary", color = MysticViolet, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                         }
 
                         Button(
@@ -431,7 +547,7 @@ fun ProfileScreen(
                     }
 
                     Text(
-                        text = "Your Human Design chart is mathematically derived from your birth date, exact time ($birthTime), and birthplace (${autoCoordinates.first.let { "%.2f".format(it) }}°, ${autoCoordinates.second.let { "%.2f".format(it) }}°).",
+                        text = "Automatically calculated from your birth date, time ($birthTime), and city (${autoCoordinates.first.let { "%.2f".format(it) }}°, ${autoCoordinates.second.let { "%.2f".format(it) }}°)—think of it as a quick cheat sheet for how your energy works.",
                         color = TextMuted,
                         fontSize = 12.sp,
                         lineHeight = 17.sp
@@ -445,7 +561,7 @@ fun ProfileScreen(
                             modifier = Modifier.weight(1f)
                         ) {
                             Column(modifier = Modifier.padding(10.dp)) {
-                                Text("ENERGY TYPE", color = TextMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                Text("BATTERY TYPE", color = TextMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                 Text(autoHdResult.type, color = GoldLight, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                             }
                         }
@@ -455,7 +571,7 @@ fun ProfileScreen(
                             modifier = Modifier.weight(1f)
                         ) {
                             Column(modifier = Modifier.padding(10.dp)) {
-                                Text("INNER AUTHORITY", color = TextMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                Text("DECISION STYLE", color = TextMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                 Text(autoHdResult.authority, color = MysticViolet, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                             }
                         }
@@ -468,7 +584,7 @@ fun ProfileScreen(
                             modifier = Modifier.weight(1f)
                         ) {
                             Column(modifier = Modifier.padding(10.dp)) {
-                                Text("PROFILE", color = TextMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                Text("PERSONALITY STYLE", color = TextMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                 Text(autoHdResult.profile, color = EmeraldEarth, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                             }
                         }
@@ -478,13 +594,13 @@ fun ProfileScreen(
                             modifier = Modifier.weight(1f)
                         ) {
                             Column(modifier = Modifier.padding(10.dp)) {
-                                Text("IDEAL ENVIRONMENT", color = TextMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                Text("BEST SPACES", color = TextMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                                 Text(autoHdResult.environment, color = AzureMercury, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
 
-                    // Strategy & Brunch Wisdom
+                    // Strategy & Casual Wisdom
                     Card(
                         colors = CardDefaults.cardColors(containerColor = Color(0xFF1E1B4B).copy(alpha = 0.7f)),
                         shape = RoundedCornerShape(10.dp),
@@ -492,7 +608,7 @@ fun ProfileScreen(
                     ) {
                         Column(modifier = Modifier.padding(12.dp)) {
                             Text(
-                                text = "✨ Strategy: ${autoHdResult.strategy}",
+                                text = "✨ Your Sweet Spot: ${autoHdResult.strategy}",
                                 color = GoldLight,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold
@@ -507,11 +623,11 @@ fun ProfileScreen(
                         }
                     }
 
-                    Text("Custom Overrides (Optional)", color = TextMuted, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text("Want to tweak these yourself? (Optional)", color = TextMuted, fontSize = 12.sp, fontWeight = FontWeight.Bold)
 
                     // Energy Type Dropdown
                     DropdownSelector(
-                        label = "Energy Type",
+                        label = "Battery Type",
                         options = hdTypes,
                         selected = selectedHdType,
                         onSelect = { selectedHdType = it }
@@ -519,7 +635,7 @@ fun ProfileScreen(
 
                     // Authority Dropdown
                     DropdownSelector(
-                        label = "Inner Authority",
+                        label = "Decision Style",
                         options = hdAuthorities,
                         selected = selectedHdAuthority,
                         onSelect = { selectedHdAuthority = it }
@@ -528,7 +644,7 @@ fun ProfileScreen(
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Box(modifier = Modifier.weight(1f)) {
                             DropdownSelector(
-                                label = "Profile",
+                                label = "Personality Style",
                                 options = hdProfiles,
                                 selected = selectedHdProfile,
                                 onSelect = { selectedHdProfile = it }
@@ -537,7 +653,7 @@ fun ProfileScreen(
 
                         Box(modifier = Modifier.weight(1.2f)) {
                             DropdownSelector(
-                                label = "Environment",
+                                label = "Best Spaces",
                                 options = hdEnvironments,
                                 selected = selectedHdEnvironment,
                                 onSelect = { selectedHdEnvironment = it }
@@ -550,13 +666,15 @@ fun ProfileScreen(
             // Save Button
             Button(
                 onClick = {
+                    focusManager.clearFocus()
                     coroutineScope.launch {
                         isGeocoding = true
                         val resolved = GeocodingService.geocode(birthCity.trim(), context = context)
                         geocodedLocation = resolved
                         isGeocoding = false
+                        hasUserEdited = false
                         onSaveProfile(
-                            displayName.trim(),
+                            displayName.trim().ifBlank { userProfile?.displayName ?: "Cosmic Explorer" },
                             email.trim(),
                             birthDate.trim(),
                             birthTime.trim(),

@@ -10,10 +10,13 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Send
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -22,83 +25,63 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.data.model.LocationInquiry
 import com.example.data.model.UserList
 import com.example.data.model.UserProfile
-import com.example.data.repository.AiAssistantRepository
 import com.example.ui.theme.*
-import kotlinx.coroutines.launch
-
-data class ChatMessage(
-    val sender: String, // "user" or "ai"
-    val text: String
-)
 
 @Composable
 fun AiAssistantScreen(
     userProfile: UserProfile?,
     savedInquiries: List<LocationInquiry>,
     userLists: List<UserList>,
-    initialPrompt: String? = null
+    initialPrompt: String? = null,
+    onConsumeInitialPrompt: () -> Unit = {},
+    viewModel: AiAssistantViewModel = viewModel()
 ) {
-    val repository = remember { AiAssistantRepository() }
-    val coroutineScope = rememberCoroutineScope()
     val listState = rememberLazyListState()
+    val messages by viewModel.messages.collectAsStateWithLifecycle()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-    val messages = remember {
-        mutableStateListOf(
-            ChatMessage(
-                sender = "ai",
-                text = "Greetings traveler! ✨ I am your **Astrocartography & Human Design Consultant**.\n\nI can analyze your saved locations, custom lists, planetary lines (Sun, Venus, Jupiter, Saturn, etc.), and Human Design profile (${userProfile?.humanDesignType ?: "Set in Profile"}) to recommend similar destinations and highlight hidden opportunities and challenges.\n\nWhat would you like to explore today?"
-            )
-        )
+    val isGenerating = uiState is AiUiState.Loading || uiState is AiUiState.Streaming
+    var inputPrompt by remember { mutableStateOf("") }
+
+    LaunchedEffect(userProfile?.humanDesignType) {
+        viewModel.ensureWelcomeMessage(userProfile?.humanDesignType)
     }
 
-    var inputPrompt by remember { mutableStateOf("") }
-    var isGenerating by remember { mutableStateOf(false) }
-
-    fun sendConsultationPrompt(goal: String) {
-        if (goal.isBlank() || isGenerating) return
-        messages.add(ChatMessage(sender = "user", text = goal))
-        inputPrompt = ""
-        isGenerating = true
-
-        coroutineScope.launch {
-            val responseIndex = messages.size
-            messages.add(ChatMessage(sender = "ai", text = ""))
-
-            val accumulated = StringBuilder()
-            repository.streamLocationRecommendations(
+    // Consume initialPrompt immediately once triggered from Map, Birth Chart, or City Comparison
+    LaunchedEffect(initialPrompt) {
+        val pending = initialPrompt?.trim()
+        if (!pending.isNullOrBlank()) {
+            onConsumeInitialPrompt()
+            viewModel.sendConsultationPrompt(
+                goal = pending,
                 savedInquiries = savedInquiries,
                 userLists = userLists,
-                userProfile = userProfile,
-                userGoal = goal
-            ).collect { chunk ->
-                accumulated.append(chunk)
-                messages[responseIndex] = ChatMessage(sender = "ai", text = accumulated.toString())
-            }
-            isGenerating = false
+                userProfile = userProfile
+            )
+        }
+    }
+
+    LaunchedEffect(messages.size, uiState) {
+        if (messages.isNotEmpty()) {
             listState.animateScrollToItem(messages.size - 1)
         }
     }
 
-    // Trigger initial prompt if passed from Map or Inquiries
-    LaunchedEffect(initialPrompt) {
-        if (!initialPrompt.isNullOrBlank()) {
-            sendConsultationPrompt(initialPrompt)
-        }
-    }
-
     val presetChips = listOf(
-        "🔮 Build new inquiries based on my birth chart & natal lines",
-        "⚖️ Compare my top saved locations and synthesize trade-offs",
-        "🌟 Suggest similar locations to my saved inquiries",
-        "🏡 Best relocation destinations for my Human Design",
-        "💼 Where should I travel for career expansion?",
-        "❤️ Which cities activate my Venus romance lines?",
-        "⚠️ Relocation challenges of my saved spots"
+        "⚖️ Compare my top 2 cities: give me the Lift & the Grit",
+        "🔥 Real-deal vibe check on my saved spots",
+        "🔮 New cities that actually fit my birth chart",
+        "🏡 Best cities to live in for my Human Design",
+        "💼 Where does my career catch fire?",
+        "🪨 Honest watch-outs for my saved cities"
     )
 
     Box(
@@ -109,6 +92,7 @@ fun AiAssistantScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .imePadding()
                 .padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
             // Header
@@ -141,7 +125,7 @@ fun AiAssistantScreen(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Powered by Gemini 3.8 Flash & Astrological Principles",
+                        text = "Real-Deal City & Chart Advisor",
                         color = TextMuted,
                         fontSize = 11.sp
                     )
@@ -158,7 +142,16 @@ fun AiAssistantScreen(
             ) {
                 presetChips.forEach { prompt ->
                     AssistChip(
-                        onClick = { sendConsultationPrompt(prompt) },
+                        onClick = {
+                            if (!isGenerating) {
+                                viewModel.sendConsultationPrompt(
+                                    goal = prompt,
+                                    savedInquiries = savedInquiries,
+                                    userLists = userLists,
+                                    userProfile = userProfile
+                                )
+                            }
+                        },
                         label = { Text(prompt, fontSize = 12.sp) },
                         colors = AssistChipDefaults.assistChipColors(
                             containerColor = CosmicDarkSurfaceVariant,
@@ -179,8 +172,9 @@ fun AiAssistantScreen(
                     .fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                items(messages) { msg ->
+                items(messages, key = { it.id }) { msg ->
                     val isAi = msg.sender == "ai"
+                    val isLastItem = msg.id == messages.lastOrNull()?.id
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = if (isAi) Arrangement.Start else Arrangement.End
@@ -205,23 +199,50 @@ fun AiAssistantScreen(
 
                         Card(
                             colors = CardDefaults.cardColors(
-                                containerColor = if (isAi) CosmicDarkSurface else GoldPrimary
+                                containerColor = when {
+                                    isAi && msg.isError -> Color(0xFF3B1A24)
+                                    isAi -> CosmicDarkSurface
+                                    else -> GoldPrimary
+                                }
                             ),
+                            border = if (isAi && msg.isError) BorderStroke(1.dp, RoseVenus.copy(alpha = 0.6f)) else null,
                             shape = RoundedCornerShape(
                                 topStart = 16.dp,
                                 topEnd = 16.dp,
                                 bottomStart = if (isAi) 4.dp else 16.dp,
                                 bottomEnd = if (isAi) 16.dp else 4.dp
                             ),
-                            modifier = Modifier.widthIn(max = 300.dp)
+                            modifier = Modifier.widthIn(max = 310.dp)
                         ) {
-                            Text(
-                                text = if (msg.text.isEmpty() && isGenerating && isAi) "Consulting planetary ephemeris & Human Design field..." else msg.text,
-                                color = if (isAi) TextWhite else CosmicDarkBackground,
-                                fontSize = 14.sp,
-                                lineHeight = 20.sp,
-                                modifier = Modifier.padding(14.dp)
-                            )
+                            Column(modifier = Modifier.padding(14.dp)) {
+                                val displayText = if (msg.text.isEmpty() && isGenerating && isAi && isLastItem) {
+                                    "Comparing your chart and cities—hang tight for a few seconds..."
+                                } else {
+                                    msg.text
+                                }
+                                Text(
+                                    text = displayText,
+                                    color = if (isAi) TextWhite else CosmicDarkBackground,
+                                    fontSize = 14.sp,
+                                    lineHeight = 20.sp
+                                )
+
+                                if (isAi && msg.isError && isLastItem) {
+                                    Spacer(modifier = Modifier.height(10.dp))
+                                    FilledTonalButton(
+                                        onClick = { viewModel.retryLastPrompt() },
+                                        colors = ButtonDefaults.filledTonalButtonColors(
+                                            containerColor = GoldPrimary,
+                                            contentColor = CosmicDarkBackground
+                                        ),
+                                        modifier = Modifier.testTag("ai_retry_button")
+                                    ) {
+                                        Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text("Retry", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                    }
+                                }
+                            }
                         }
 
                         if (!isAi) {
@@ -257,8 +278,23 @@ fun AiAssistantScreen(
                 OutlinedTextField(
                     value = inputPrompt,
                     onValueChange = { inputPrompt = it },
-                    placeholder = { Text("Ask about travel, relocation, or lines...", fontSize = 13.sp) },
+                    placeholder = { Text("Ask about cities, comparisons, or lines...", fontSize = 13.sp) },
                     singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
+                    keyboardActions = KeyboardActions(
+                        onSend = {
+                            val goal = inputPrompt.trim()
+                            if (goal.isNotBlank() && !isGenerating) {
+                                inputPrompt = ""
+                                viewModel.sendConsultationPrompt(
+                                    goal = goal,
+                                    savedInquiries = savedInquiries,
+                                    userLists = userLists,
+                                    userProfile = userProfile
+                                )
+                            }
+                        }
+                    ),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = GoldPrimary,
                         unfocusedBorderColor = CosmicBorder,
@@ -274,7 +310,18 @@ fun AiAssistantScreen(
                 Spacer(modifier = Modifier.width(8.dp))
 
                 IconButton(
-                    onClick = { sendConsultationPrompt(inputPrompt.trim()) },
+                    onClick = {
+                        val goal = inputPrompt.trim()
+                        if (goal.isNotBlank() && !isGenerating) {
+                            inputPrompt = ""
+                            viewModel.sendConsultationPrompt(
+                                goal = goal,
+                                savedInquiries = savedInquiries,
+                                userLists = userLists,
+                                userProfile = userProfile
+                            )
+                        }
+                    },
                     enabled = inputPrompt.isNotBlank() && !isGenerating,
                     colors = IconButtonDefaults.filledIconButtonColors(
                         containerColor = GoldPrimary,
@@ -289,7 +336,7 @@ fun AiAssistantScreen(
                             strokeWidth = 2.dp
                         )
                     } else {
-                        Icon(Icons.Filled.Send, contentDescription = "Send Prompt")
+                        Icon(Icons.AutoMirrored.Filled.Send, contentDescription = "Send Prompt")
                     }
                 }
             }

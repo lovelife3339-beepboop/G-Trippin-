@@ -71,7 +71,7 @@ class AstroRepository(
                         if (exceptionToLog != null && auth.currentUser?.uid == uid) {
                             handleFirestoreError(exceptionToLog, OperationType.GET, path)
                         }
-                        throw error
+                        emit(null)
                     }
             )
         }
@@ -148,7 +148,7 @@ class AstroRepository(
                         if (exceptionToLog != null && auth.currentUser?.uid == uid) {
                             handleFirestoreError(exceptionToLog, OperationType.LIST, path)
                         }
-                        throw error
+                        emit(emptyList())
                     }
             )
         }
@@ -229,7 +229,7 @@ class AstroRepository(
                         if (exceptionToLog != null && auth.currentUser?.uid == uid) {
                             handleFirestoreError(exceptionToLog, OperationType.LIST, path)
                         }
-                        throw error
+                        emit(emptyList())
                     }
             )
         }
@@ -341,7 +341,7 @@ class AstroRepository(
                         if (exceptionToLog != null && auth.currentUser?.uid == uid) {
                             handleFirestoreError(exceptionToLog, OperationType.LIST, path)
                         }
-                        throw error
+                        emit(emptyList())
                     }
             )
         }

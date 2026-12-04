@@ -92,28 +92,29 @@ fun LocationComparisonDialog(
         mutableStateOf("")
     }
 
-    // Dynamic full astrological reading recomputation for detailed domain comparisons
-    val readingA = remember(selectedInquiryA, userProfile) {
-        AstrocartographyEngine.analyzeLocation(
-            lat = selectedInquiryA.latitude,
-            lon = selectedInquiryA.longitude,
-            locationName = selectedInquiryA.locationName,
-            hdType = userProfile?.humanDesignType,
-            hdAuthority = userProfile?.humanDesignAuthority,
-            hdEnvironment = userProfile?.humanDesignEnvironment
+    val chartOffsetDeg = remember(userProfile) {
+        AstrocartographyEngine.computeChartOffset(
+            birthDate = userProfile?.birthDate,
+            birthTime = userProfile?.birthTime,
+            birthLon = userProfile?.birthLongitude
         )
     }
 
-    val readingB = remember(selectedInquiryB, userProfile) {
-        AstrocartographyEngine.analyzeLocation(
-            lat = selectedInquiryB.latitude,
-            lon = selectedInquiryB.longitude,
-            locationName = selectedInquiryB.locationName,
-            hdType = userProfile?.humanDesignType,
-            hdAuthority = userProfile?.humanDesignAuthority,
-            hdEnvironment = userProfile?.humanDesignEnvironment
+    // Dynamic full astrological reading & Lift/Grit breakdown
+    val comparison = remember(selectedInquiryA, selectedInquiryB, chartOffsetDeg, userProfile) {
+        AstrocartographyEngine.compareCitiesRealDeal(
+            cityAInput = selectedInquiryA.locationName,
+            cityBInput = selectedInquiryB.locationName,
+            chartOffsetDeg = chartOffsetDeg,
+            userProfile = userProfile,
+            latA = selectedInquiryA.latitude,
+            lonA = selectedInquiryA.longitude,
+            latB = selectedInquiryB.latitude,
+            lonB = selectedInquiryB.longitude
         )
     }
+    val readingA = comparison.cityA.reading
+    val readingB = comparison.cityB.reading
 
     Scaffold(
         topBar = {
@@ -122,7 +123,7 @@ fun LocationComparisonDialog(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Filled.CompareArrows, contentDescription = null, tint = GoldPrimary)
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Location & Comparison Notes", color = TextWhite, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        Text("City Showdown & Notes", color = TextWhite, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     }
                 },
                 navigationIcon = {
@@ -154,7 +155,7 @@ fun LocationComparisonDialog(
         ) {
             // Header Description
             Text(
-                text = "Evaluate planetary lines, career vs love resonance, Human Design conditioning, and personal travel notes side-by-side.",
+                text = "No sugarcoating—see what actually lifts you up, what grinds on your energy, and how each spot scores side-by-side.",
                 color = TextMuted,
                 fontSize = 13.sp,
                 lineHeight = 18.sp
@@ -246,6 +247,105 @@ fun LocationComparisonDialog(
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold
                         )
+                    }
+                }
+            }
+
+            // Real-Deal Lift & Grit Comparison Card
+            Card(
+                colors = CardDefaults.cardColors(containerColor = Color(0xFF13102B)),
+                border = BorderStroke(1.dp, GoldPrimary.copy(alpha = 0.4f)),
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(
+                        text = "The Lift & The Grit",
+                        color = GoldLight,
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = comparison.realDealHeadline,
+                        color = TextWhite,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        lineHeight = 18.sp
+                    )
+
+                    listOf(
+                        comparison.cityA to GoldPrimary,
+                        comparison.cityB to MysticViolet
+                    ).forEach { (side, accent) ->
+                        Surface(
+                            color = CosmicDarkSurface,
+                            shape = RoundedCornerShape(12.dp),
+                            border = BorderStroke(1.dp, accent.copy(alpha = 0.35f)),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = side.cityName,
+                                        color = accent,
+                                        fontSize = 14.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(
+                                        text = side.bestForLabel,
+                                        color = TextMuted,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                }
+                                Text(
+                                    text = "THE LIFT: ${side.liftSummary}",
+                                    color = Color(0xFFA7F3D0),
+                                    fontSize = 12.sp,
+                                    lineHeight = 17.sp
+                                )
+                                Text(
+                                    text = "THE GRIT: ${side.gritSummary}",
+                                    color = Color(0xFFFED7AA),
+                                    fontSize = 12.sp,
+                                    lineHeight = 17.sp
+                                )
+                            }
+                        }
+                    }
+
+                    Surface(
+                        color = GoldPrimary.copy(alpha = 0.14f),
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.dp, GoldPrimary.copy(alpha = 0.45f)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.padding(10.dp)) {
+                            Text(
+                                text = "BOTTOM LINE",
+                                color = GoldPrimary,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 0.8.sp
+                            )
+                            Spacer(modifier = Modifier.height(3.dp))
+                            Text(
+                                text = comparison.bottomLineVerdict,
+                                color = TextWhite,
+                                fontSize = 12.sp,
+                                lineHeight = 17.sp
+                            )
+                        }
                     }
                 }
             }
@@ -477,7 +577,7 @@ fun LocationComparisonDialog(
                         Icon(Icons.Filled.Balance, contentDescription = null, tint = GoldPrimary, modifier = Modifier.size(20.dp))
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Decision Scratchpad & Comparison Synthesis",
+                            text = "Your Call & Trade-Off Notes",
                             color = TextWhite,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold
@@ -485,7 +585,7 @@ fun LocationComparisonDialog(
                     }
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
-                        text = "Write your trade-offs (e.g. Lisbon for career vs Kyoto for inner peace), or send this comparison directly to your AI Astrologer.",
+                        text = "Jot down your gut call (e.g. Lisbon for career swing vs Kyoto to recharge) or ask the AI for an unfiltered showdown.",
                         color = Color(0xFFC7D2FE),
                         fontSize = 12.sp
                     )
@@ -522,7 +622,7 @@ fun LocationComparisonDialog(
                         ) {
                             Icon(Icons.Filled.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Consult AI Advisor", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            Text("Ask AI to Compare Both Cities", fontSize = 13.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }

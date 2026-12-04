@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -21,6 +23,12 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,6 +52,7 @@ import com.example.data.model.UserProfile
 import com.example.data.remote.GeocodedLocation
 import com.example.data.remote.GeocodingService
 import com.example.ui.theme.*
+import com.example.util.rememberDeviceGpsRequester
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.sin
@@ -68,29 +77,56 @@ fun OnboardingScreen(
 ) {
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
-    var step by remember { mutableIntStateOf(0) }
+    var step by rememberSaveable { mutableIntStateOf(0) }
 
     BackHandler(enabled = step > 0 || canDismiss) {
         if (step > 0) step-- else if (canDismiss) onDismiss()
     }
 
-    var displayName by remember(userProfile) {
+    var hasUserEdited by rememberSaveable { mutableStateOf(false) }
+    var lastSeededUserId by rememberSaveable { mutableStateOf<String?>(null) }
+
+    var displayName by rememberSaveable {
         mutableStateOf(userProfile?.displayName?.takeIf { it.isNotBlank() } ?: "Cosmic Explorer")
     }
-    var birthDate by remember(userProfile) {
+    var birthDate by rememberSaveable {
         mutableStateOf(userProfile?.birthDate?.takeIf { it.isNotBlank() } ?: "1995-06-21")
     }
-    var birthTime by remember(userProfile) {
+    var birthTime by rememberSaveable {
         mutableStateOf(userProfile?.birthTime?.takeIf { it.isNotBlank() } ?: "14:30")
     }
-    var birthCity by remember(userProfile) {
+    var birthCity by rememberSaveable {
         mutableStateOf(userProfile?.birthCity?.takeIf { it.isNotBlank() } ?: "New York, USA")
+    }
+
+    LaunchedEffect(userProfile?.userId, userProfile?.displayName, userProfile?.birthDate, userProfile?.birthTime, userProfile?.birthCity) {
+        val profile = userProfile ?: return@LaunchedEffect
+        val key = "${profile.userId}|${profile.displayName}|${profile.birthDate}|${profile.birthTime}|${profile.birthCity}"
+        if (!hasUserEdited && lastSeededUserId != key) {
+            lastSeededUserId = key
+            profile.displayName.takeIf { it.isNotBlank() }?.let { displayName = it }
+            profile.birthDate?.takeIf { it.isNotBlank() }?.let { birthDate = it }
+            profile.birthTime?.takeIf { it.isNotBlank() }?.let { birthTime = it }
+            profile.birthCity?.takeIf { it.isNotBlank() }?.let { birthCity = it }
+        }
     }
 
     var geocodedLocation by remember(birthCity) {
         mutableStateOf(GeocodingService.getCachedLocationOrNull(birthCity))
     }
     var isGeocoding by remember { mutableStateOf(false) }
+    var gpsStatusMessage by remember { mutableStateOf<String?>(null) }
+
+    val gpsRequester = rememberDeviceGpsRequester(
+        onResult = { gps ->
+            gpsStatusMessage = null
+            birthCity = gps.geocodedLocation.displayName
+            geocodedLocation = gps.geocodedLocation
+        },
+        onError = { err ->
+            gpsStatusMessage = err
+        }
+    )
 
     LaunchedEffect(birthCity) {
         val query = birthCity.trim()
@@ -143,8 +179,10 @@ fun OnboardingScreen(
                         listOf(CosmicDarkBackground, Color(0xFF151238), CosmicDarkSurface)
                     )
                 )
-                .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(20.dp)
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .imePadding()
+                .padding(horizontal = 20.dp, vertical = 16.dp)
         ) {
             Column(
                 modifier = Modifier.fillMaxSize(),
@@ -214,16 +252,22 @@ fun OnboardingScreen(
                             0 -> OnboardingStepOnePrimer()
                             1 -> OnboardingStepTwoCalibration(
                                 displayName = displayName,
-                                onNameChange = { displayName = it },
+                                onNameChange = { hasUserEdited = true; displayName = it },
                                 birthDate = birthDate,
-                                onDateChange = { birthDate = it },
+                                onDateChange = { hasUserEdited = true; birthDate = it },
                                 birthTime = birthTime,
-                                onTimeChange = { birthTime = it },
+                                onTimeChange = { hasUserEdited = true; birthTime = it },
                                 birthCity = birthCity,
-                                onCityChange = { birthCity = it },
+                                onCityChange = { hasUserEdited = true; birthCity = it },
                                 coords = autoCoords,
                                 geocodedLocation = geocodedLocation,
-                                isGeocoding = isGeocoding
+                                isGeocoding = isGeocoding,
+                                isLocatingGps = gpsRequester.isLocating,
+                                gpsStatusMessage = gpsStatusMessage,
+                                onRequestPhoneGps = {
+                                    hasUserEdited = true
+                                    gpsRequester.requestGps()
+                                }
                             )
                             2 -> OnboardingStepThreeSandbox(
                                 demoVisiblePlanets = demoVisiblePlanets,
@@ -348,10 +392,10 @@ private fun OnboardingStepOnePrimer() {
         )
 
         val angleCards = listOf(
-            Triple("MC • Midheaven", "Your Career Spotlight", "Where bosses remember your name, creative launches pop off, and promotions find you.") to GoldPrimary,
-            Triple("IC • Imum Coeli", "Your Cozy Sanctuary", "Where apartments feel like warm linen, nervous systems exhale, and Sunday resets hit deepest.") to AzureMercury,
-            Triple("AC • Ascendant", "Your Glow-Up Filter", "How people read your aura the second you walk into the cafe—instant confidence boost.") to EmeraldEarth,
-            Triple("DC • Descendant", "Your Magnetism Axis", "Where soulmates, besties, and iconic creative collabs practically trip over your table.") to RoseVenus
+            Triple("MC (Midheaven)", "Your Career Spotlight", "Where bosses remember your name, creative launches pop off, and promotions find you.") to GoldPrimary,
+            Triple("IC (Imum Coeli)", "Your Cozy Home Base", "Where apartments feel like warm linen, your nervous system relaxes, and Sunday resets hit deepest.") to AzureMercury,
+            Triple("AC (Ascendant)", "Your First Impression", "How people read your energy the second you walk into a cafe—an instant confidence boost.") to EmeraldEarth,
+            Triple("DC (Descendant)", "Your Relationship Magnet", "Where close friends, romance, and great creative partners seem to find you effortlessly.") to RoseVenus
         )
 
         angleCards.forEach { (info, accent) ->
@@ -395,16 +439,21 @@ private fun OnboardingStepTwoCalibration(
     onCityChange: (String) -> Unit,
     coords: Pair<Double, Double>,
     geocodedLocation: GeocodedLocation? = null,
-    isGeocoding: Boolean = false
+    isGeocoding: Boolean = false,
+    isLocatingGps: Boolean = false,
+    gpsStatusMessage: String? = null,
+    onRequestPhoneGps: () -> Unit = {}
 ) {
+    val focusManager = LocalFocusManager.current
+
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
-            text = "Calibrate Your Origin Coordinates",
+            text = "Add Your Birth Details",
             style = MaterialTheme.typography.headlineLarge,
             color = GoldLight
         )
         Text(
-            text = "Drop your birth date, exact time, and birthplace. We automatically geocode your exact latitude, longitude, and planetary lines.",
+            text = "Enter your birth date, exact time, and birthplace. We automatically pinpoint your coordinates and draw your personal lines across the globe.",
             color = TextMuted,
             fontSize = 13.sp,
             lineHeight = 19.sp
@@ -415,6 +464,14 @@ private fun OnboardingStepTwoCalibration(
             onValueChange = onNameChange,
             label = { Text("Your Name") },
             singleLine = true,
+            keyboardOptions = KeyboardOptions(
+                capitalization = KeyboardCapitalization.Words,
+                keyboardType = KeyboardType.Text,
+                imeAction = ImeAction.Next
+            ),
+            keyboardActions = KeyboardActions(
+                onNext = { focusManager.moveFocus(FocusDirection.Down) }
+            ),
             colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = GoldPrimary, unfocusedBorderColor = CosmicBorder),
             modifier = Modifier.fillMaxWidth().testTag("onboarding_name_input")
         )
@@ -425,6 +482,14 @@ private fun OnboardingStepTwoCalibration(
                 onValueChange = onDateChange,
                 label = { Text("Birth Date (YYYY-MM-DD)") },
                 singleLine = true,
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Text,
+                    autoCorrectEnabled = false,
+                    imeAction = ImeAction.Next
+                ),
+                keyboardActions = KeyboardActions(
+                    onNext = { focusManager.moveFocus(FocusDirection.Right) }
+                ),
                 colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = GoldPrimary, unfocusedBorderColor = CosmicBorder),
                 modifier = Modifier.weight(1.15f).testTag("onboarding_date_input")
             )
@@ -433,6 +498,14 @@ private fun OnboardingStepTwoCalibration(
                 onValueChange = onTimeChange,
                 label = { Text("Time (HH:MM)") },
                 singleLine = true,
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Text,
+                    autoCorrectEnabled = false,
+                    imeAction = ImeAction.Next
+                ),
+                keyboardActions = KeyboardActions(
+                    onNext = { focusManager.moveFocus(FocusDirection.Down) }
+                ),
                 colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = GoldPrimary, unfocusedBorderColor = CosmicBorder),
                 modifier = Modifier.weight(0.85f).testTag("onboarding_time_input")
             )
@@ -442,11 +515,62 @@ private fun OnboardingStepTwoCalibration(
             value = birthCity,
             onValueChange = onCityChange,
             label = { Text("Birth City, State & Country") },
+            placeholder = { Text("e.g. Jackson, Mississippi or Lagos, Nigeria") },
             leadingIcon = { Icon(Icons.Filled.LocationCity, contentDescription = null, tint = GoldPrimary) },
+            trailingIcon = {
+                if (birthCity.isNotEmpty()) {
+                    IconButton(onClick = { onCityChange("") }) {
+                        Icon(
+                            Icons.Filled.Close,
+                            contentDescription = "Clear city",
+                            tint = TextMuted
+                        )
+                    }
+                }
+            },
             singleLine = true,
+            keyboardOptions = KeyboardOptions(
+                capitalization = KeyboardCapitalization.Words,
+                keyboardType = KeyboardType.Text,
+                autoCorrectEnabled = false,
+                imeAction = ImeAction.Done
+            ),
+            keyboardActions = KeyboardActions(
+                onDone = { focusManager.clearFocus() }
+            ),
             colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = GoldPrimary, unfocusedBorderColor = CosmicBorder),
             modifier = Modifier.fillMaxWidth().testTag("onboarding_city_input")
         )
+
+        OutlinedButton(
+            onClick = {
+                focusManager.clearFocus()
+                onRequestPhoneGps()
+            },
+            border = BorderStroke(1.dp, EmeraldEarth.copy(alpha = 0.7f)),
+            shape = RoundedCornerShape(10.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .defaultMinSize(minHeight = 48.dp)
+                .testTag("onboarding_use_gps_button")
+        ) {
+            if (isLocatingGps) {
+                CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp, color = EmeraldEarth)
+            } else {
+                Icon(Icons.Filled.MyLocation, contentDescription = null, tint = EmeraldEarth, modifier = Modifier.size(16.dp))
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = if (isLocatingGps) "Getting Phone GPS Coordinates..." else "Can't find country/city? Use Phone GPS",
+                color = EmeraldEarth,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+        }
+
+        gpsStatusMessage?.let { msg ->
+            Text(text = msg, color = RoseVenus, fontSize = 11.sp)
+        }
 
         Row(
             modifier = Modifier
@@ -627,7 +751,7 @@ private fun OnboardingStepFourHumanDesign(
             color = GoldLight
         )
         Text(
-            text = "Using your birth details in $birthCity (${"%.2f".format(coords.first)}°, ${"%.2f".format(coords.second)}°), we automatically unlocked your energetic blueprint:",
+            text = "Using your birth details in $birthCity (${"%.2f".format(coords.first)}°, ${"%.2f".format(coords.second)}°), here is how you're wired in plain English:",
             color = TextMuted,
             fontSize = 13.sp,
             lineHeight = 19.sp
@@ -647,8 +771,9 @@ private fun OnboardingStepFourHumanDesign(
                         modifier = Modifier.weight(1f)
                     ) {
                         Column(modifier = Modifier.padding(10.dp)) {
-                            Text("ENERGY TYPE", style = MaterialTheme.typography.labelSmall, color = TextMuted)
+                            Text("BATTERY TYPE", style = MaterialTheme.typography.labelSmall, color = TextMuted)
                             Text(hdType, color = GoldPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                            Text("How your energy flows", color = TextMuted, fontSize = 10.sp)
                         }
                     }
                     Surface(
@@ -657,8 +782,9 @@ private fun OnboardingStepFourHumanDesign(
                         modifier = Modifier.weight(1f)
                     ) {
                         Column(modifier = Modifier.padding(10.dp)) {
-                            Text("AUTHORITY", style = MaterialTheme.typography.labelSmall, color = TextMuted)
+                            Text("DECISION STYLE", style = MaterialTheme.typography.labelSmall, color = TextMuted)
                             Text(hdAuthority, color = MysticViolet, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                            Text("How you know what fits", color = TextMuted, fontSize = 10.sp)
                         }
                     }
                 }
@@ -670,8 +796,9 @@ private fun OnboardingStepFourHumanDesign(
                         modifier = Modifier.weight(1f)
                     ) {
                         Column(modifier = Modifier.padding(10.dp)) {
-                            Text("PROFILE", style = MaterialTheme.typography.labelSmall, color = TextMuted)
+                            Text("PERSONALITY STYLE", style = MaterialTheme.typography.labelSmall, color = TextMuted)
                             Text(hdProfile, color = EmeraldEarth, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                            Text("Your social & solo rhythm", color = TextMuted, fontSize = 10.sp)
                         }
                     }
                     Surface(
@@ -680,8 +807,9 @@ private fun OnboardingStepFourHumanDesign(
                         modifier = Modifier.weight(1f)
                     ) {
                         Column(modifier = Modifier.padding(10.dp)) {
-                            Text("IDEAL SETTING", style = MaterialTheme.typography.labelSmall, color = TextMuted)
+                            Text("BEST SPACES", style = MaterialTheme.typography.labelSmall, color = TextMuted)
                             Text(hdEnvironment, color = AzureMercury, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                            Text("Where you recharge fast", color = TextMuted, fontSize = 10.sp)
                         }
                     }
                 }
