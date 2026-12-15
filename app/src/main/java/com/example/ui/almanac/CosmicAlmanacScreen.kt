@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -58,8 +59,21 @@ fun CosmicAlmanacScreen(
                 TopAppBar(
                     title = {
                         Column {
-                            Text("Cosmic Almanac & Search", color = TextWhite, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                            Text("Tables • Ephemeris Generator • Electional Engine", color = GoldLight, fontSize = 11.sp)
+                            Text(
+                                text = "Cosmic Almanac & Search",
+                                color = TextWhite,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 18.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = "Tables • Ephemeris Generator • Electional Engine",
+                                color = GoldLight,
+                                fontSize = 11.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
                     },
                     navigationIcon = {
@@ -85,7 +99,16 @@ fun CosmicAlmanacScreen(
                         Tab(
                             selected = activeTab == tab,
                             onClick = { activeTab = tab },
-                            text = { Text(tab.title, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                            text = {
+                                Text(
+                                    text = tab.title,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 2,
+                                    textAlign = TextAlign.Center,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            },
                             modifier = Modifier.testTag("almanac_tab_${tab.name.lowercase()}")
                         )
                     }
@@ -176,6 +199,7 @@ private fun EncyclopediaTablesView() {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(entry.title, color = TextWhite, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                        Spacer(modifier = Modifier.width(8.dp))
                         Surface(
                             color = MysticViolet.copy(alpha = 0.25f),
                             shape = RoundedCornerShape(6.dp)
@@ -211,135 +235,148 @@ private fun EphemerisGeneratorView() {
         AstroEncyclopediaEngine.generateEphemeris(year, month, rowsCount, stepDays)
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(16.dp),
+    val hScroll = rememberScrollState()
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Card(
-            colors = CardDefaults.cardColors(containerColor = CosmicDarkSurfaceVariant),
-            shape = RoundedCornerShape(12.dp)
-        ) {
-            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = { year = (year - 1).coerceAtLeast(1920) }) {
-                            Icon(Icons.Filled.ChevronLeft, contentDescription = "Previous Year", tint = GoldLight)
+        item {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = CosmicDarkSurfaceVariant),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(onClick = { year = (year - 1).coerceAtLeast(1920) }) {
+                                Icon(Icons.Filled.ChevronLeft, contentDescription = "Previous Year", tint = GoldLight)
+                            }
+                            Text("$year", color = TextWhite, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                            IconButton(onClick = { year = (year + 1).coerceAtMost(2090) }) {
+                                Icon(Icons.Filled.ChevronRight, contentDescription = "Next Year", tint = GoldLight)
+                            }
                         }
-                        Text("$year", color = TextWhite, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                        IconButton(onClick = { year = (year + 1).coerceAtMost(2090) }) {
-                            Icon(Icons.Filled.ChevronRight, contentDescription = "Next Year", tint = GoldLight)
+
+                        Spacer(modifier = Modifier.width(8.dp))
+
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            listOf(1, 2, 5, 7).forEach { s ->
+                                FilterChip(
+                                    selected = stepDays == s,
+                                    onClick = { stepDays = s },
+                                    label = { Text("${s}d", fontSize = 11.sp, maxLines = 1) }
+                                )
+                            }
                         }
                     }
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        listOf(1, 2, 5, 7).forEach { s ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        monthNames.forEachIndexed { idx, label ->
+                            val mVal = idx + 1
                             FilterChip(
-                                selected = stepDays == s,
-                                onClick = { stepDays = s },
-                                label = { Text("${s}d", fontSize = 11.sp) }
+                                selected = month == mVal,
+                                onClick = { month = mVal },
+                                label = { Text(label, fontSize = 11.sp, maxLines = 1) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = GoldPrimary,
+                                    selectedLabelColor = CosmicDarkBackground
+                                )
                             )
                         }
                     }
-                }
 
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    monthNames.forEachIndexed { idx, label ->
-                        val mVal = idx + 1
-                        FilterChip(
-                            selected = month == mVal,
-                            onClick = { month = mVal },
-                            label = { Text(label, fontSize = 11.sp) },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = GoldPrimary,
-                                selectedLabelColor = CosmicDarkBackground
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("Rows:", color = TextMuted, fontSize = 11.sp)
+                        listOf(10, 15, 30).forEach { cnt ->
+                            FilterChip(
+                                selected = rowsCount == cnt,
+                                onClick = { rowsCount = cnt },
+                                label = { Text("$cnt entries", fontSize = 11.sp, maxLines = 1) }
                             )
-                        )
-                    }
-                }
-
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Rows:", color = TextMuted, fontSize = 11.sp)
-                    listOf(10, 15, 30).forEach { cnt ->
-                        FilterChip(
-                            selected = rowsCount == cnt,
-                            onClick = { rowsCount = cnt },
-                            label = { Text("$cnt entries", fontSize = 11.sp) }
-                        )
+                        }
                     }
                 }
             }
         }
 
-        val hScroll = rememberScrollState()
-        Surface(
-            color = CosmicDarkSurface,
-            border = BorderStroke(1.dp, CosmicBorder),
-            shape = RoundedCornerShape(12.dp),
-            modifier = Modifier.weight(1f)
-        ) {
-            LazyColumn(modifier = Modifier.fillMaxSize()) {
-                item {
-                    Row(
-                        modifier = Modifier
-                            .background(Color(0xFF1A1636))
-                            .horizontalScroll(hScroll)
-                            .padding(horizontal = 12.dp, vertical = 10.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Text("Date (00:00 UT)", color = GoldPrimary, fontWeight = FontWeight.Bold, fontSize = 11.sp, modifier = Modifier.width(104.dp))
-                        Text("GST", color = GoldLight, fontWeight = FontWeight.Bold, fontSize = 11.sp, modifier = Modifier.width(64.dp))
-                        Text("Moon %", color = AzureMercury, fontWeight = FontWeight.Bold, fontSize = 11.sp, modifier = Modifier.width(110.dp))
-                        ephemerisRows.firstOrNull()?.bodies?.forEach { b ->
-                            Text("${b.symbol} ${b.name}", color = TextWhite, fontWeight = FontWeight.Bold, fontSize = 11.sp, modifier = Modifier.width(68.dp))
-                        }
+        item {
+            Surface(
+                color = Color(0xFF1A1636),
+                shape = RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp),
+                border = BorderStroke(1.dp, CosmicBorder)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(hScroll)
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text("Date (00:00 UT)", color = GoldPrimary, fontWeight = FontWeight.Bold, fontSize = 11.sp, modifier = Modifier.width(104.dp))
+                    Text("GST", color = GoldLight, fontWeight = FontWeight.Bold, fontSize = 11.sp, modifier = Modifier.width(64.dp))
+                    Text("Moon %", color = AzureMercury, fontWeight = FontWeight.Bold, fontSize = 11.sp, modifier = Modifier.width(110.dp))
+                    ephemerisRows.firstOrNull()?.bodies?.forEach { b ->
+                        Text("${b.symbol} ${b.name}", color = TextWhite, fontWeight = FontWeight.Bold, fontSize = 11.sp, modifier = Modifier.width(68.dp))
                     }
                 }
+            }
+        }
 
-                items(ephemerisRows) { row ->
-                    Column {
-                        Row(
-                            modifier = Modifier
-                                .horizontalScroll(hScroll)
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(row.dateLabel, color = TextWhite, fontSize = 11.sp, fontFamily = FontFamily.Monospace, modifier = Modifier.width(104.dp))
-                            Text(row.gstLabel, color = TextMuted, fontSize = 11.sp, fontFamily = FontFamily.Monospace, modifier = Modifier.width(64.dp))
-                            Text("${row.lunarPhaseLabel} (${row.illuminationPct}%)", color = AzureMercury, fontSize = 11.sp, modifier = Modifier.width(110.dp))
-                            row.bodies.forEach { b ->
-                                Text(
-                                    text = b.formatCompact(),
-                                    color = if (b.isRetrograde) RoseVenus else Color(0xFFE2E8F0),
-                                    fontSize = 11.sp,
-                                    fontFamily = FontFamily.Monospace,
-                                    modifier = Modifier.width(68.dp)
-                                )
-                            }
-                        }
-                        if (row.eventCallout != null) {
-                            Text(
-                                text = "★ ${row.eventCallout}",
-                                color = EmeraldEarth,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.padding(start = 12.dp, bottom = 6.dp)
-                            )
-                        }
-                        HorizontalDivider(color = CosmicBorder.copy(alpha = 0.5f))
+        items(ephemerisRows) { row ->
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(CosmicDarkSurface)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .horizontalScroll(hScroll)
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(row.dateLabel, color = TextWhite, fontSize = 11.sp, fontFamily = FontFamily.Monospace, modifier = Modifier.width(104.dp))
+                    Text(row.gstLabel, color = TextMuted, fontSize = 11.sp, fontFamily = FontFamily.Monospace, modifier = Modifier.width(64.dp))
+                    Text("${row.lunarPhaseLabel} (${row.illuminationPct}%)", color = AzureMercury, fontSize = 11.sp, modifier = Modifier.width(110.dp))
+                    row.bodies.forEach { b ->
+                        Text(
+                            text = b.formatCompact(),
+                            color = if (b.isRetrograde) RoseVenus else Color(0xFFE2E8F0),
+                            fontSize = 11.sp,
+                            fontFamily = FontFamily.Monospace,
+                            modifier = Modifier.width(68.dp)
+                        )
                     }
                 }
+                if (row.eventCallout != null) {
+                    Text(
+                        text = "★ ${row.eventCallout}",
+                        color = EmeraldEarth,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 6.dp)
+                    )
+                }
+                HorizontalDivider(color = CosmicBorder.copy(alpha = 0.5f))
             }
         }
     }
@@ -478,7 +515,10 @@ private fun ElectionalSearchView(
                         OutlinedButton(
                             onClick = { cityDropdownOpen = true },
                             border = BorderStroke(1.dp, GoldPrimary.copy(alpha = 0.5f)),
-                            modifier = Modifier.fillMaxWidth()
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .defaultMinSize(minHeight = 48.dp)
                         ) {
                             Icon(Icons.Filled.LocationOn, contentDescription = null, tint = GoldPrimary, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
@@ -486,7 +526,10 @@ private fun ElectionalSearchView(
                                 text = query.targetCity?.let { "Calibrate Location: ${it.name} (${it.tier.displayName})" }
                                     ?: "Optional: Calibrate City or Town",
                                 color = TextWhite,
-                                fontSize = 12.sp
+                                fontSize = 12.sp,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                textAlign = TextAlign.Center
                             )
                         }
                         DropdownMenu(
@@ -535,6 +578,7 @@ private fun ElectionalSearchView(
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = GoldPrimary, contentColor = CosmicDarkBackground),
                         shape = RoundedCornerShape(10.dp),
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .defaultMinSize(minHeight = 48.dp)
@@ -542,7 +586,7 @@ private fun ElectionalSearchView(
                     ) {
                         Icon(Icons.Filled.ManageSearch, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Search Optimal Electional Windows", fontWeight = FontWeight.Bold)
+                        Text("Search Optimal Electional Windows", fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                     }
                 }
             }
@@ -575,6 +619,7 @@ private fun ElectionalSearchView(
                             Text(res.dateLabel, color = TextWhite, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                             Text("☽ ${res.moonSign.displayName} • ${res.moonPhaseLabel}", color = AzureMercury, fontSize = 12.sp)
                         }
+                        Spacer(modifier = Modifier.width(8.dp))
                         Surface(
                             color = EmeraldEarth.copy(alpha = 0.2f),
                             shape = RoundedCornerShape(8.dp)
@@ -602,13 +647,21 @@ private fun ElectionalSearchView(
                         onClick = { onPreviewDateOnCycloMap(res.dayOffsetFromToday, query.targetCity) },
                         border = BorderStroke(1.dp, AzureMercury.copy(alpha = 0.65f)),
                         shape = RoundedCornerShape(8.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                         modifier = Modifier
                             .fillMaxWidth()
+                            .defaultMinSize(minHeight = 48.dp)
                             .testTag("preview_electional_cyclo_button")
                     ) {
                         Icon(Icons.Filled.Timelapse, contentDescription = null, tint = AzureMercury, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Preview Date on Cyclocartography Map ›", color = AzureMercury, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            text = "Preview Date on Cyclocartography Map ›",
+                            color = AzureMercury,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            textAlign = TextAlign.Center
+                        )
                     }
                 }
             }

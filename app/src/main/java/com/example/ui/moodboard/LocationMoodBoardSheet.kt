@@ -24,6 +24,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.R
@@ -70,6 +72,7 @@ fun LocationMoodBoardSheet(
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .navigationBarsPadding()
             .padding(horizontal = 20.dp, vertical = 12.dp)
             .testTag("location_mood_board_sheet")
     ) {
@@ -79,7 +82,10 @@ fun LocationMoodBoardSheet(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.weight(1f)
+            ) {
                 Box(
                     modifier = Modifier
                         .size(40.dp)
@@ -95,15 +101,21 @@ fun LocationMoodBoardSheet(
                         text = "Cosmic Mood Board & Social Field",
                         color = TextWhite,
                         fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = "${reading.locationName} • Astrocartographic Atmosphere",
                         color = TextMuted,
-                        fontSize = 12.sp
+                        fontSize = 12.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
+
+            Spacer(modifier = Modifier.width(8.dp))
 
             IconButton(onClick = onDismiss) {
                 Icon(Icons.Filled.Close, contentDescription = "Close", tint = TextWhite)
@@ -122,12 +134,30 @@ fun LocationMoodBoardSheet(
             Tab(
                 selected = selectedTab == 0,
                 onClick = { selectedTab = 0 },
-                text = { Text("Aesthetic Mood Board", fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
+                text = {
+                    Text(
+                        text = "Aesthetic Mood Board",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 2,
+                        textAlign = TextAlign.Center,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             )
             Tab(
                 selected = selectedTab == 1,
                 onClick = { selectedTab = 1 },
-                text = { Text("Social Connections & Benefit", fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
+                text = {
+                    Text(
+                        text = "Social Connections & Benefit",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 2,
+                        textAlign = TextAlign.Center,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             )
         }
 
@@ -253,13 +283,23 @@ fun LocationMoodBoardSheet(
                         fontWeight = FontWeight.Bold
                     )
                     Spacer(modifier = Modifier.height(8.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        PaletteCard("Aroma & Air", "Incense, petrichor, sea mist, wild eucalyptus", Icons.Filled.Air, planetColor, Modifier.weight(1f))
-                        PaletteCard("Soundscape", "Temple bells, ocean surf, vibrant street murmur", Icons.Filled.SpatialAudioOff, MysticViolet, Modifier.weight(1f))
-                        PaletteCard("Pacing", "Intentional slowness, creative morning flow", Icons.Filled.Speed, GoldPrimary, Modifier.weight(1f))
+                    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                        val useScrollableCards = maxWidth < 360.dp
+                        Row(
+                            modifier = if (useScrollableCards) {
+                                Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState())
+                            } else {
+                                Modifier.fillMaxWidth()
+                            },
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            val cardModifier = if (useScrollableCards) Modifier.width(124.dp) else Modifier.weight(1f)
+                            PaletteCard("Aroma & Air", "Incense, petrichor, sea mist, wild eucalyptus", Icons.Filled.Air, planetColor, cardModifier)
+                            PaletteCard("Soundscape", "Temple bells, ocean surf, vibrant street murmur", Icons.Filled.SpatialAudioOff, MysticViolet, cardModifier)
+                            PaletteCard("Pacing", "Intentional slowness, creative morning flow", Icons.Filled.Speed, GoldPrimary, cardModifier)
+                        }
                     }
                 }
             } else {
@@ -362,11 +402,14 @@ fun LocationMoodBoardSheet(
                 },
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = TextWhite),
                 shape = RoundedCornerShape(10.dp),
-                modifier = Modifier.weight(1f)
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                modifier = Modifier
+                    .weight(1f)
+                    .defaultMinSize(minHeight = 48.dp)
             ) {
                 Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("Refresh Vibe", fontSize = 13.sp)
+                Text("Refresh Vibe", fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
 
             Button(
@@ -375,11 +418,14 @@ fun LocationMoodBoardSheet(
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = MysticViolet, contentColor = Color.White),
                 shape = RoundedCornerShape(10.dp),
-                modifier = Modifier.weight(1.3f)
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                modifier = Modifier
+                    .weight(1.3f)
+                    .defaultMinSize(minHeight = 48.dp)
             ) {
                 Icon(Icons.Filled.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("AI Social Consult", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                Text("AI Social Consult", fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
 

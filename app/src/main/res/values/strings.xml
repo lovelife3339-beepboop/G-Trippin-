@@ -1,3 +1,6 @@
 <resources>
     <string name="app_name">G Trippin\'</string>
+    <string name="share_app_button">Share App</string>
+    <string name="share_app_chooser_title">Share G Trippin\'</string>
+    <string name="share_app_message">Discover your astrocartography map and best travel destinations with G Trippin\': google.com</string>
 </resources>

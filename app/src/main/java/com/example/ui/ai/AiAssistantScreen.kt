@@ -212,7 +212,9 @@ fun AiAssistantScreen(
                                 bottomStart = if (isAi) 4.dp else 16.dp,
                                 bottomEnd = if (isAi) 16.dp else 4.dp
                             ),
-                            modifier = Modifier.widthIn(max = 310.dp)
+                            modifier = Modifier
+                                .weight(1f, fill = false)
+                                .widthIn(max = 520.dp)
                         ) {
                             Column(modifier = Modifier.padding(14.dp)) {
                                 val displayText = if (msg.text.isEmpty() && isGenerating && isAi && isLastItem) {

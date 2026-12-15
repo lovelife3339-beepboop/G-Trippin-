@@ -20,6 +20,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.astro.*
@@ -110,6 +111,8 @@ fun HumanDesignDeepDiveCard(
                     }
                 }
 
+                Spacer(modifier = Modifier.width(8.dp))
+
                 FilledTonalButton(
                     onClick = { showCustomizePicker = !showCustomizePicker },
                     colors = ButtonDefaults.filledTonalButtonColors(
@@ -119,7 +122,7 @@ fun HumanDesignDeepDiveCard(
                     shape = RoundedCornerShape(10.dp),
                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                     modifier = Modifier
-                        .defaultMinSize(minHeight = 48.dp)
+                        .defaultMinSize(minHeight = 44.dp)
                         .testTag("customize_hd_type_button")
                 ) {
                     Icon(
@@ -131,7 +134,9 @@ fun HumanDesignDeepDiveCard(
                     Text(
                         text = if (showCustomizePicker) "Done" else "Adjust",
                         fontSize = 11.sp,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        softWrap = false
                     )
                 }
             }
@@ -574,9 +579,24 @@ private fun HdMetricChip(label: String, value: String, modifier: Modifier = Modi
         modifier = modifier
     ) {
         Column(modifier = Modifier.padding(8.dp)) {
-            Text(text = label, color = TextMuted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+            Text(
+                text = label,
+                color = TextMuted,
+                fontSize = 9.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
             Spacer(modifier = Modifier.height(2.dp))
-            Text(text = value, color = GoldLight, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            Text(
+                text = value,
+                color = GoldLight,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 2,
+                lineHeight = 15.sp,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }

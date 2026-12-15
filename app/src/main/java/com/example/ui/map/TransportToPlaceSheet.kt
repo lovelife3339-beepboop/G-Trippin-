@@ -132,6 +132,7 @@ fun TransportToPlaceSheet(
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .navigationBarsPadding()
             .imePadding()
             .padding(horizontal = 20.dp, vertical = 12.dp)
             .testTag("transport_to_place_sheet")
@@ -142,7 +143,7 @@ fun TransportToPlaceSheet(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
                 Box(
                     modifier = Modifier
                         .size(40.dp)
@@ -153,12 +154,14 @@ fun TransportToPlaceSheet(
                     Text("🚀", fontSize = 22.sp)
                 }
                 Spacer(modifier = Modifier.width(12.dp))
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = "Transport to Place of Interest",
                         color = TextWhite,
                         fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 2,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                     )
                     Text(
                         text = "Search any country/city or lock onto phone GPS",
@@ -167,6 +170,8 @@ fun TransportToPlaceSheet(
                     )
                 }
             }
+
+            Spacer(modifier = Modifier.width(8.dp))
 
             IconButton(onClick = onDismiss) {
                 Icon(Icons.Filled.Close, contentDescription = "Close", tint = TextWhite)
@@ -219,8 +224,10 @@ fun TransportToPlaceSheet(
             },
             border = BorderStroke(1.dp, EmeraldEarth.copy(alpha = 0.7f)),
             shape = RoundedCornerShape(10.dp),
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
             modifier = Modifier
                 .fillMaxWidth()
+                .defaultMinSize(minHeight = 48.dp)
                 .testTag("transport_use_gps_button")
         ) {
             if (fallbackGpsRequester.isLocating) {
@@ -330,9 +337,10 @@ fun TransportToPlaceSheet(
                                 contentColor = CosmicDarkBackground
                             ),
                             shape = RoundedCornerShape(8.dp),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                            modifier = Modifier.defaultMinSize(minHeight = 40.dp)
                         ) {
-                            Text("Transport", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text("Transport", fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                         }
                     }
                 }

@@ -235,6 +235,7 @@ fun AuthScreen(
                             contentColor = CosmicDarkBackground
                         ),
                         shape = RoundedCornerShape(12.dp),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .defaultMinSize(minHeight = 52.dp)
@@ -257,7 +258,8 @@ fun AuthScreen(
                                 Text(
                                     text = "Continue with Google",
                                     fontSize = 15.sp,
-                                    fontWeight = FontWeight.Bold
+                                    fontWeight = FontWeight.Bold,
+                                    textAlign = TextAlign.Center
                                 )
                             }
                         }
@@ -273,6 +275,7 @@ fun AuthScreen(
                         ),
                         border = BorderStroke(1.dp, GoldPrimary.copy(alpha = 0.45f)),
                         shape = RoundedCornerShape(12.dp),
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .defaultMinSize(minHeight = 48.dp)
@@ -288,7 +291,8 @@ fun AuthScreen(
                         Text(
                             text = "Skip Sign-In • Use Local Mode",
                             fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold
+                            fontWeight = FontWeight.SemiBold,
+                            textAlign = TextAlign.Center
                         )
                     }
                 }

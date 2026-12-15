@@ -5,9 +5,28 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Bookmark
@@ -19,10 +38,16 @@ import androidx.compose.material.icons.filled.PieChart
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -512,46 +537,141 @@ fun MainFeatureScreen(
     val shouldShowOnboarding = (userProfile != null && !userProfile!!.onboardingCompleted) || isReplayingOnboarding
 
     if (!shouldShowOnboarding) {
-        Scaffold(
-            snackbarHost = { SnackbarHost(snackbarHostState) },
-        bottomBar = {
-            NavigationBar(
-                containerColor = CosmicDarkSurface,
-                tonalElevation = 8.dp,
-                modifier = Modifier.testTag("main_navigation_bar")
-            ) {
-                AppTab.entries.forEach { tab ->
-                    NavigationBarItem(
-                        selected = currentTab == tab,
-                        onClick = { currentTab = tab },
-                        modifier = Modifier.testTag("tab_${tab.name.lowercase()}"),
-                        icon = { Icon(tab.icon, contentDescription = tab.title) },
-                        label = {
-                            Text(
-                                text = tab.title,
-                                fontSize = 10.sp,
-                                maxLines = 1,
-                                softWrap = false,
-                                overflow = TextOverflow.Ellipsis
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            val useNavigationRail = maxWidth >= 600.dp
+
+            Row(modifier = Modifier.fillMaxSize()) {
+                if (useNavigationRail) {
+                    NavigationRail(
+                        containerColor = CosmicDarkSurface,
+                        modifier = Modifier
+                            .fillMaxHeight()
+                            .statusBarsPadding()
+                            .navigationBarsPadding()
+                            .verticalScroll(rememberScrollState())
+                            .testTag("main_navigation_bar")
+                    ) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        AppTab.entries.forEach { tab ->
+                            NavigationRailItem(
+                                selected = currentTab == tab,
+                                onClick = { currentTab = tab },
+                                modifier = Modifier.testTag("tab_${tab.name.lowercase()}"),
+                                icon = { Icon(tab.icon, contentDescription = tab.title) },
+                                label = {
+                                    Text(
+                                        text = tab.title,
+                                        fontSize = 11.sp,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                },
+                                colors = NavigationRailItemDefaults.colors(
+                                    selectedIconColor = GoldPrimary,
+                                    selectedTextColor = GoldPrimary,
+                                    indicatorColor = GoldPrimary.copy(alpha = 0.2f),
+                                    unselectedIconColor = TextMuted,
+                                    unselectedTextColor = TextMuted
+                                )
                             )
-                        },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = GoldPrimary,
-                            selectedTextColor = GoldPrimary,
-                            indicatorColor = GoldPrimary.copy(alpha = 0.2f),
-                            unselectedIconColor = TextMuted,
-                            unselectedTextColor = TextMuted
-                        )
-                    )
+                        }
+                    }
                 }
-            }
-        }
-    ) { paddingValues ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-        ) {
+
+                Scaffold(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
+                    snackbarHost = { SnackbarHost(snackbarHostState) },
+                    bottomBar = {
+                        if (!useNavigationRail) {
+                            Surface(
+                                color = CosmicDarkSurface,
+                                tonalElevation = 8.dp,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("main_navigation_bar")
+                            ) {
+                                BoxWithConstraints(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .navigationBarsPadding()
+                                ) {
+                                    val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
+                                    val minTabWidth = (54f * fontScale).dp
+                                    val needsHorizontalScroll = maxWidth < (minTabWidth * AppTab.entries.size)
+
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .then(
+                                                if (needsHorizontalScroll) {
+                                                    Modifier.horizontalScroll(rememberScrollState())
+                                                } else {
+                                                    Modifier
+                                                }
+                                            )
+                                            .padding(horizontal = 4.dp, vertical = 4.dp),
+                                        horizontalArrangement = if (needsHorizontalScroll) Arrangement.spacedBy(2.dp) else Arrangement.SpaceEvenly,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        AppTab.entries.forEach { tab ->
+                                            val isSelected = currentTab == tab
+                                            Column(
+                                                horizontalAlignment = Alignment.CenterHorizontally,
+                                                verticalArrangement = Arrangement.Center,
+                                                modifier = Modifier
+                                                    .then(
+                                                        if (needsHorizontalScroll) {
+                                                            Modifier.widthIn(min = minTabWidth)
+                                                        } else {
+                                                            Modifier.weight(1f)
+                                                        }
+                                                    )
+                                                    .defaultMinSize(minHeight = 54.dp)
+                                                    .clip(RoundedCornerShape(12.dp))
+                                                    .clickable(role = Role.Tab) { currentTab = tab }
+                                                    .padding(horizontal = 4.dp, vertical = 4.dp)
+                                                    .testTag("tab_${tab.name.lowercase()}")
+                                            ) {
+                                                Box(
+                                                    contentAlignment = Alignment.Center,
+                                                    modifier = Modifier
+                                                        .clip(RoundedCornerShape(14.dp))
+                                                        .background(if (isSelected) GoldPrimary.copy(alpha = 0.2f) else Color.Transparent)
+                                                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                                                ) {
+                                                    Icon(
+                                                        imageVector = tab.icon,
+                                                        contentDescription = tab.title,
+                                                        tint = if (isSelected) GoldPrimary else TextMuted,
+                                                        modifier = Modifier.size(20.dp)
+                                                    )
+                                                }
+                                                Spacer(modifier = Modifier.height(2.dp))
+                                                Text(
+                                                    text = tab.title,
+                                                    color = if (isSelected) GoldPrimary else TextMuted,
+                                                    fontSize = 10.sp,
+                                                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                                                    maxLines = 1,
+                                                    softWrap = false,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                ) { paddingValues ->
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(paddingValues)
+                    ) {
             when (currentTab) {
                 AppTab.MAP -> {
                     AstroMapView(
@@ -920,6 +1040,8 @@ fun MainFeatureScreen(
                     )
                 }
             }
+                }
+            }
         }
     }
 
@@ -927,6 +1049,7 @@ fun MainFeatureScreen(
     if (showReviewsSheet && !isLocalMode && remoteRepository != null) {
         ModalBottomSheet(
             onDismissRequest = { showReviewsSheet = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
             containerColor = CosmicDarkSurface
         ) {
             com.example.ui.reviews.CommunityReviewsSheet(
@@ -1107,6 +1230,7 @@ fun MainFeatureScreen(
     activeFriendReading?.let { reading ->
         ModalBottomSheet(
             onDismissRequest = { activeFriendReading = null },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
             containerColor = CosmicDarkSurface
         ) {
             FriendCompatibilitySheet(
@@ -1151,6 +1275,7 @@ fun MainFeatureScreen(
     activeDatesReading?.let { reading ->
         ModalBottomSheet(
             onDismissRequest = { activeDatesReading = null },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
             containerColor = CosmicDarkSurface
         ) {
             AuspiciousDatesSheet(

@@ -30,6 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -158,8 +159,9 @@ fun MoveRecommendationsScreen(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
+                .navigationBarsPadding()
                 .imePadding(),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+            contentPadding = PaddingValues(start = 16.dp, top = 14.dp, end = 16.dp, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             // Header
@@ -386,13 +388,14 @@ fun MoveRecommendationsScreen(
                                     fontSize = 11.sp
                                 )
                             }
+                            Spacer(modifier = Modifier.width(8.dp))
                             FilledTonalButton(
                                 onClick = { showAddMemberForm = !showAddMemberForm },
                                 colors = ButtonDefaults.filledTonalButtonColors(
                                     containerColor = RoseVenus.copy(alpha = 0.22f),
                                     contentColor = RoseVenus
                                 ),
-                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                                 modifier = Modifier
                                     .defaultMinSize(minHeight = 40.dp)
                                     .testTag("move_add_member_toggle")
@@ -403,7 +406,13 @@ fun MoveRecommendationsScreen(
                                     modifier = Modifier.size(16.dp)
                                 )
                                 Spacer(modifier = Modifier.width(4.dp))
-                                Text(if (showAddMemberForm) "Close" else "Add Person", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                Text(
+                                    text = if (showAddMemberForm) "Close" else "Add Person",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    softWrap = false
+                                )
                             }
                         }
 
@@ -725,6 +734,7 @@ private fun MoveRecommendationCard(
                         overflow = TextOverflow.Ellipsis
                     )
                     Row(
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
@@ -732,13 +742,17 @@ private fun MoveRecommendationCard(
                             text = item.city.environmentType,
                             color = if (item.isExactEnvMatch) EmeraldEarth else GoldLight,
                             fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            softWrap = false
                         )
                         Text("•", color = TextMuted, fontSize = 11.sp)
                         Text(
                             text = item.city.tier.displayName,
                             color = TextMuted,
-                            fontSize = 11.sp
+                            fontSize = 11.sp,
+                            maxLines = 1,
+                            softWrap = false
                         )
                         Text("•", color = TextMuted, fontSize = 11.sp)
                         Text(
@@ -746,10 +760,12 @@ private fun MoveRecommendationCard(
                             color = MysticViolet,
                             fontSize = 11.sp,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            softWrap = false
                         )
                     }
                 }
+
+                Spacer(modifier = Modifier.width(8.dp))
 
                 Column(horizontalAlignment = Alignment.End) {
                     Box(
@@ -809,8 +825,10 @@ private fun MoveRecommendationCard(
                         },
                         color = GoldLight,
                         fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.weight(1f)
                     )
+                    Spacer(modifier = Modifier.width(8.dp))
                     Icon(
                         imageVector = if (isExpanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
                         contentDescription = if (isExpanded) "Collapse" else "Expand",
@@ -891,8 +909,10 @@ private fun MoveRecommendationCard(
                                 text = "How Everyone Will Tolerate the Move",
                                 color = GoldLight,
                                 fontSize = 13.sp,
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.weight(1f)
                             )
+                            Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = "Avg ${item.householdToleranceScore}%",
                                 color = EmeraldEarth,
@@ -911,13 +931,19 @@ private fun MoveRecommendationCard(
                                 border = BorderStroke(1.dp, RoseVenus.copy(alpha = 0.5f)),
                                 colors = ButtonDefaults.outlinedButtonColors(contentColor = RoseVenus),
                                 shape = RoundedCornerShape(10.dp),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .defaultMinSize(minHeight = 44.dp)
                             ) {
                                 Icon(Icons.Filled.PersonAdd, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Add Family / Partner to Check Group Tolerance", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                Text(
+                                    text = "Add Family / Partner to Check Group Tolerance",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    textAlign = TextAlign.Center
+                                )
                             }
                         }
                     }
@@ -934,43 +960,47 @@ private fun MoveRecommendationCard(
                             border = BorderStroke(1.dp, GoldPrimary.copy(alpha = 0.5f)),
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = GoldLight),
                             shape = RoundedCornerShape(8.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                             modifier = Modifier.defaultMinSize(minHeight = 44.dp)
                         ) {
                             Icon(Icons.Filled.Explore, contentDescription = null, modifier = Modifier.size(15.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Map", fontSize = 12.sp)
+                            Text("Map", fontSize = 12.sp, maxLines = 1, softWrap = false)
                         }
                         OutlinedButton(
                             onClick = onOpenLocationProfile,
                             border = BorderStroke(1.dp, MysticViolet.copy(alpha = 0.6f)),
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFDDD6FE)),
                             shape = RoundedCornerShape(8.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                             modifier = Modifier.defaultMinSize(minHeight = 44.dp)
                         ) {
                             Icon(Icons.Filled.AutoStories, contentDescription = null, modifier = Modifier.size(15.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Full Profile", fontSize = 12.sp)
+                            Text("Full Profile", fontSize = 12.sp, maxLines = 1, softWrap = false)
                         }
                         OutlinedButton(
                             onClick = onSaveCity,
                             border = BorderStroke(1.dp, EmeraldEarth.copy(alpha = 0.6f)),
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = EmeraldEarth),
                             shape = RoundedCornerShape(8.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                             modifier = Modifier.defaultMinSize(minHeight = 44.dp)
                         ) {
                             Icon(Icons.Filled.BookmarkAdd, contentDescription = null, modifier = Modifier.size(15.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Save", fontSize = 12.sp)
+                            Text("Save", fontSize = 12.sp, maxLines = 1, softWrap = false)
                         }
                         Button(
                             onClick = onAskAi,
                             colors = ButtonDefaults.buttonColors(containerColor = MysticViolet, contentColor = Color.White),
                             shape = RoundedCornerShape(8.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                             modifier = Modifier.defaultMinSize(minHeight = 44.dp)
                         ) {
                             Icon(Icons.Filled.AutoAwesome, contentDescription = null, modifier = Modifier.size(15.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Ask AI", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text("Ask AI", fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                         }
                     }
                 }
@@ -1013,6 +1043,7 @@ private fun PersonToleranceCard(person: PersonMoveTolerance) {
                         fontSize = 11.sp
                     )
                 }
+                Spacer(modifier = Modifier.width(8.dp))
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(6.dp))

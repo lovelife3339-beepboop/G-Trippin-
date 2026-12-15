@@ -28,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.astro.BirthChartCalculator
@@ -135,6 +136,7 @@ fun FriendCompatibilitySheet(
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .navigationBarsPadding()
             .imePadding()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 12.dp)
@@ -158,6 +160,7 @@ fun FriendCompatibilitySheet(
                     fontSize = 12.sp
                 )
             }
+            Spacer(modifier = Modifier.width(8.dp))
             IconButton(
                 onClick = { showAddForm = !showAddForm },
                 modifier = Modifier.testTag("toggle_add_friend_button")
@@ -306,7 +309,8 @@ fun FriendCompatibilitySheet(
                             text = if (friendGpsRequester.isLocating) "Detecting GPS Coordinates..." else "Use Phone GPS Coordinates",
                             color = EmeraldEarth,
                             fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold
+                            fontWeight = FontWeight.SemiBold,
+                            textAlign = TextAlign.Center
                         )
                     }
 
@@ -354,6 +358,7 @@ fun FriendCompatibilitySheet(
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = GoldPrimary, contentColor = CosmicDarkBackground),
                         shape = RoundedCornerShape(10.dp),
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .defaultMinSize(minHeight = 48.dp)
@@ -390,6 +395,7 @@ fun FriendCompatibilitySheet(
                                 fontWeight = FontWeight.Bold
                             )
                         }
+                        Spacer(modifier = Modifier.width(8.dp))
                         Box(
                             modifier = Modifier
                                 .size(54.dp)
@@ -455,9 +461,17 @@ fun FriendCompatibilitySheet(
                                 Column(modifier = Modifier.padding(10.dp)) {
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.SpaceBetween
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Text(match.headline, color = GoldPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                                        Text(
+                                            text = match.headline,
+                                            color = GoldPrimary,
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        Spacer(modifier = Modifier.width(8.dp))
                                         Text("${match.harmonyRating}%", color = EmeraldEarth, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                     }
                                     Spacer(modifier = Modifier.height(3.dp))
@@ -488,6 +502,7 @@ fun FriendCompatibilitySheet(
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = RoseVenus, contentColor = Color.White),
                         shape = RoundedCornerShape(10.dp),
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .defaultMinSize(minHeight = 48.dp)
@@ -495,7 +510,7 @@ fun FriendCompatibilitySheet(
                     ) {
                         Icon(Icons.Filled.Share, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Share Cosmic Trip Card", fontWeight = FontWeight.Bold)
+                        Text("Share Cosmic Trip Card", fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                     }
                 }
             }

@@ -6,9 +6,11 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -24,6 +26,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.astro.AngleType
@@ -59,6 +62,7 @@ fun LocationTransitTimelineSheet(
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .navigationBarsPadding()
             .padding(horizontal = 20.dp, vertical = 12.dp)
             .testTag("transit_timeline_sheet")
     ) {
@@ -68,7 +72,10 @@ fun LocationTransitTimelineSheet(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.weight(1f)
+            ) {
                 Box(
                     modifier = Modifier
                         .size(40.dp)
@@ -84,15 +91,21 @@ fun LocationTransitTimelineSheet(
                         text = "Transit Resonance Timeline",
                         color = TextWhite,
                         fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = "${reading.locationName} • Historical & Future Peak Windows",
                         color = TextMuted,
-                        fontSize = 12.sp
+                        fontSize = 12.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
+
+            Spacer(modifier = Modifier.width(8.dp))
 
             IconButton(onClick = onDismiss) {
                 Icon(Icons.Filled.Close, contentDescription = "Close", tint = TextWhite)
@@ -117,8 +130,10 @@ fun LocationTransitTimelineSheet(
                         text = "Planetary Intensity Trajectory",
                         color = GoldLight,
                         fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.weight(1f)
                     )
+                    Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = "Max Peak: 96%",
                         color = EmeraldEarth,
@@ -184,7 +199,9 @@ fun LocationTransitTimelineSheet(
 
         // Timeframe Filter Chips
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             listOf("All", "Historical", "Upcoming").forEach { filter ->
@@ -219,12 +236,15 @@ fun LocationTransitTimelineSheet(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .height(IntrinsicSize.Min)
                         .clickable { expandedEventIndex = if (isExpanded) null else idx }
                 ) {
                     // Vertical Timeline Rail (Recharts Style)
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.width(36.dp)
+                        modifier = Modifier
+                            .width(36.dp)
+                            .fillMaxHeight()
                     ) {
                         // Node marker
                         Box(
@@ -251,7 +271,7 @@ fun LocationTransitTimelineSheet(
                             Box(
                                 modifier = Modifier
                                     .width(2.dp)
-                                    .height(if (isExpanded) 120.dp else 60.dp)
+                                    .weight(1f)
                                     .background(
                                         Brush.verticalGradient(
                                             listOf(
@@ -285,12 +305,18 @@ fun LocationTransitTimelineSheet(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.weight(1f)
+                                ) {
                                     Text(
                                         text = event.dateLabel,
                                         color = if (isUpcoming) GoldLight else TextMuted,
                                         fontSize = 13.sp,
-                                        fontWeight = FontWeight.Bold
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f, fill = false)
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Box(
@@ -305,10 +331,14 @@ fun LocationTransitTimelineSheet(
                                             text = event.historicalOrFuture,
                                             color = if (isUpcoming) EmeraldEarth else Color(0xFFDDD6FE),
                                             fontSize = 10.sp,
-                                            fontWeight = FontWeight.SemiBold
+                                            fontWeight = FontWeight.SemiBold,
+                                            maxLines = 1,
+                                            softWrap = false
                                         )
                                     }
                                 }
+
+                                Spacer(modifier = Modifier.width(8.dp))
 
                                 Text(
                                     text = "${event.resonanceIntensity}% Peak",

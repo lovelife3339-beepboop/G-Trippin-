@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -110,6 +111,7 @@ fun AuspiciousDatesSheet(
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .navigationBarsPadding()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 12.dp)
             .testTag("auspicious_dates_sheet"),
@@ -160,6 +162,7 @@ fun AuspiciousDatesSheet(
                             )
                         }
                     }
+                    Spacer(modifier = Modifier.width(8.dp))
                     Switch(
                         checked = alertSettings.dailyAlertsEnabled,
                         onCheckedChange = { enable ->
@@ -247,6 +250,7 @@ fun AuspiciousDatesSheet(
                     border = BorderStroke(1.dp, GoldPrimary.copy(alpha = 0.65f)),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = GoldLight),
                     shape = RoundedCornerShape(10.dp),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .defaultMinSize(minHeight = 48.dp)
@@ -254,7 +258,12 @@ fun AuspiciousDatesSheet(
                 ) {
                     Icon(Icons.Filled.Send, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Push Daily Alert Now (WorkManager)", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text(
+                        text = "Push Daily Alert Now (WorkManager)",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center
+                    )
                 }
             }
         }
@@ -297,6 +306,7 @@ fun AuspiciousDatesSheet(
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.weight(1f)
                         )
+                        Spacer(modifier = Modifier.width(8.dp))
                         Surface(
                             color = tColor.copy(alpha = 0.2f),
                             shape = RoundedCornerShape(8.dp)
@@ -376,6 +386,7 @@ fun AuspiciousDatesSheet(
                                 fontWeight = FontWeight.SemiBold
                             )
                         }
+                        Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = "${cityEntry.dailyScore}% Today",
                             color = EmeraldEarth,
@@ -438,6 +449,7 @@ fun AuspiciousDatesSheet(
                             Text(win.dateRangeLabel, color = GoldPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                             Text(win.windowTitle, color = TextWhite, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                         }
+                        Spacer(modifier = Modifier.width(8.dp))
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(8.dp))
@@ -472,6 +484,7 @@ fun AuspiciousDatesSheet(
                             border = BorderStroke(1.dp, GoldPrimary.copy(alpha = 0.5f)),
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = GoldLight),
                             shape = RoundedCornerShape(8.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .defaultMinSize(minHeight = 48.dp)
@@ -479,7 +492,12 @@ fun AuspiciousDatesSheet(
                         ) {
                             Icon(Icons.Filled.EventAvailable, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Pin Window to Location Notes", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            Text(
+                                text = "Pin Window to Location Notes",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                textAlign = TextAlign.Center
+                            )
                         }
                     }
                 }

@@ -2,9 +2,12 @@ package com.example.ui.lists
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -126,9 +129,8 @@ fun ListsScreen(
                 }
             } else {
                 LazyColumn(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(16.dp),
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 88.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     item {
@@ -180,8 +182,11 @@ fun ListsScreen(
                                         color = TextWhite,
                                         fontSize = 17.sp,
                                         fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
                                         modifier = Modifier.weight(1f)
                                     )
+                                    Spacer(modifier = Modifier.width(8.dp))
 
                                     Box(
                                         modifier = Modifier
@@ -258,6 +263,7 @@ fun ListsScreen(
                                                         overflow = TextOverflow.Ellipsis
                                                     )
                                                 }
+                                                Spacer(modifier = Modifier.width(8.dp))
                                                 Text(
                                                     text = "${loc.resonanceScore}/100",
                                                     color = GoldPrimary,
@@ -299,7 +305,12 @@ fun ListsScreen(
                 )
             },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(
+                    modifier = Modifier
+                        .verticalScroll(rememberScrollState())
+                        .imePadding(),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
                     OutlinedTextField(
                         value = name,
                         onValueChange = { name = it },
@@ -324,27 +335,36 @@ fun ListsScreen(
                     )
 
                     Text("Color Tag:", color = TextMuted, fontSize = 13.sp)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
                         palette.forEach { hex ->
                             val color = Color(android.graphics.Color.parseColor(hex))
                             Box(
                                 modifier = Modifier
-                                    .size(32.dp)
+                                    .size(40.dp)
                                     .clip(CircleShape)
-                                    .background(color)
-                                    .clickable { selectedColor = hex }
-                                    .then(
-                                        if (selectedColor == hex) Modifier.padding(2.dp) else Modifier
-                                    ),
+                                    .clickable { selectedColor = hex },
                                 contentAlignment = Alignment.Center
                             ) {
-                                if (selectedColor == hex) {
-                                    Icon(
-                                        Icons.Filled.Check,
-                                        contentDescription = null,
-                                        tint = Color.White,
-                                        modifier = Modifier.size(16.dp)
-                                    )
+                                Box(
+                                    modifier = Modifier
+                                        .size(32.dp)
+                                        .clip(CircleShape)
+                                        .background(color),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    if (selectedColor == hex) {
+                                        Icon(
+                                            Icons.Filled.Check,
+                                            contentDescription = "Selected color",
+                                            tint = Color.White,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
                                 }
                             }
                         }

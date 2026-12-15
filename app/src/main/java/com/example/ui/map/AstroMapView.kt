@@ -647,26 +647,34 @@ fun AstroMapView(
                                             text = if (city.country.isNotBlank()) "${city.name}, ${city.country}" else city.name,
                                             color = TextWhite,
                                             fontSize = 14.sp,
-                                            fontWeight = FontWeight.Medium
+                                            fontWeight = FontWeight.Medium,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
                                         )
                                         if (city.metroArea != null) {
                                             Text(
                                                 text = "${city.metroArea} • ${"%.3f".format(city.latitude)}°, ${"%.3f".format(city.longitude)}°",
                                                 color = AzureMercury,
-                                                fontSize = 11.sp
+                                                fontSize = 11.sp,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
                                             )
                                         } else if (city.tier != SettlementTier.MAJOR_CITY) {
                                             Text(
                                                 text = city.tier.displayName,
                                                 color = EmeraldEarth,
-                                                fontSize = 11.sp
+                                                fontSize = 11.sp,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
                                             )
                                         }
                                     }
+                                    Spacer(modifier = Modifier.width(8.dp))
                                     Text(
                                         text = city.environmentType,
                                         color = MysticViolet,
-                                        fontSize = 12.sp
+                                        fontSize = 12.sp,
+                                        maxLines = 1
                                     )
                                 }
                             }
@@ -1421,8 +1429,13 @@ fun AstroMapView(
             Column(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .padding(top = 60.dp, end = 14.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                    .padding(
+                        top = if (showHeatmapLayer) 64.dp else 12.dp,
+                        end = 12.dp,
+                        bottom = 148.dp
+                    )
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
                 horizontalAlignment = Alignment.End
             ) {
                 // Zoom & Compass Recenter Button
@@ -1517,8 +1530,13 @@ fun AstroMapView(
                 exit = fadeOut(tween(200)) + shrinkVertically(tween(200)),
                 modifier = Modifier
                     .align(Alignment.TopStart)
-                    .padding(16.dp)
-                    .widthIn(max = 328.dp)
+                    .padding(
+                        start = 12.dp,
+                        top = if (showHeatmapLayer) 64.dp else 12.dp,
+                        end = 68.dp,
+                        bottom = 148.dp
+                    )
+                    .widthIn(max = 340.dp)
             ) {
                 Card(
                     colors = CardDefaults.cardColors(containerColor = CosmicDarkSurface.copy(alpha = 0.96f)),
@@ -1529,7 +1547,7 @@ fun AstroMapView(
                     Column(
                         modifier = Modifier
                             .padding(14.dp)
-                            .heightIn(max = 420.dp)
+                            .heightIn(max = 380.dp)
                             .verticalScroll(rememberScrollState())
                     ) {
                         Row(
@@ -1552,7 +1570,7 @@ fun AstroMapView(
                             IconButton(
                                 onClick = { showFloatingLegend = false },
                                 modifier = Modifier
-                                    .size(36.dp)
+                                    .size(44.dp)
                                     .testTag("close_legend_button")
                             ) {
                                 Icon(Icons.Filled.Close, contentDescription = "Close legend", tint = TextMuted, modifier = Modifier.size(18.dp))
@@ -1705,18 +1723,18 @@ fun AstroMapView(
                 exit = fadeOut(),
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    .padding(top = 10.dp)
+                    .padding(top = 8.dp)
             ) {
                 Surface(
                     color = CosmicDarkSurface.copy(alpha = 0.92f),
                     border = BorderStroke(1.dp, CosmicBorder),
                     shape = RoundedCornerShape(20.dp),
-                    modifier = Modifier.padding(horizontal = 16.dp)
+                    modifier = Modifier.padding(horizontal = 12.dp)
                 ) {
                     Row(
                         modifier = Modifier
                             .horizontalScroll(rememberScrollState())
-                            .padding(horizontal = 8.dp, vertical = 4.dp),
+                            .padding(horizontal = 8.dp, vertical = 2.dp),
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -1731,12 +1749,12 @@ fun AstroMapView(
                             FilterChip(
                                 selected = isSelected,
                                 onClick = { selectedHeatmapGoal = goal },
-                                label = { Text(goal.label, fontSize = 11.sp) },
+                                label = { Text(goal.label, fontSize = 11.sp, maxLines = 1) },
                                 colors = FilterChipDefaults.filterChipColors(
                                     selectedContainerColor = Color(goal.colorHex),
                                     selectedLabelColor = Color.Black
                                 ),
-                                modifier = Modifier.height(28.dp)
+                                modifier = Modifier.defaultMinSize(minHeight = 32.dp)
                             )
                         }
                     }
@@ -1814,6 +1832,7 @@ fun AstroMapView(
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
+                            Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = "Transits ›",
                                 color = EmeraldEarth,
@@ -1845,7 +1864,8 @@ fun AstroMapView(
                                         Text(
                                             text = "#${idx + 1} ${entry.city.name} ${entry.dailyScore}%",
                                             fontSize = 11.sp,
-                                            fontWeight = FontWeight.SemiBold
+                                            fontWeight = FontWeight.SemiBold,
+                                            maxLines = 1
                                         )
                                     },
                                     colors = FilterChipDefaults.filterChipColors(
@@ -1853,7 +1873,7 @@ fun AstroMapView(
                                         selectedLabelColor = CosmicDarkBackground
                                     ),
                                     modifier = Modifier
-                                        .height(30.dp)
+                                        .defaultMinSize(minHeight = 32.dp)
                                         .testTag("map_auspicious_chip_${entry.city.name.lowercase()}")
                                 )
                             }
@@ -1871,67 +1891,150 @@ fun AstroMapView(
                         .clickable { showReadingSheet = true }
                         .testTag("location_quick_card")
                 ) {
-                    Row(
-                        modifier = Modifier.padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(44.dp)
-                                .clip(CircleShape)
-                                .background(GoldPrimary.copy(alpha = 0.2f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = "${currentReading.overallResonanceScore}",
-                                color = GoldPrimary,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 16.sp
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.width(12.dp))
-
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = currentReading.locationName,
-                                color = TextWhite,
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Bold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = currentReading.dominantLines.firstOrNull()?.line?.label ?: "Open Cosmic Sky",
-                                color = MysticViolet,
-                                fontSize = 13.sp,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedButton(
-                                onClick = { onOpenLocationProfile(currentReading) },
-                                border = BorderStroke(1.dp, GoldPrimary.copy(alpha = 0.6f)),
-                                colors = ButtonDefaults.outlinedButtonColors(contentColor = GoldLight),
-                                shape = RoundedCornerShape(8.dp),
-                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                                modifier = Modifier.testTag("quick_card_profile_button")
+                    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                        val stackActions = maxWidth < 340.dp
+                        if (stackActions) {
+                            Column(
+                                modifier = Modifier.padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                Text("Profile", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(42.dp)
+                                            .clip(CircleShape)
+                                            .background(GoldPrimary.copy(alpha = 0.2f)),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = "${currentReading.overallResonanceScore}",
+                                            color = GoldPrimary,
+                                            fontWeight = FontWeight.Bold,
+                                            fontSize = 15.sp
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.width(10.dp))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = currentReading.locationName,
+                                            color = TextWhite,
+                                            fontSize = 15.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = currentReading.dominantLines.firstOrNull()?.line?.label ?: "Open Cosmic Sky",
+                                            color = MysticViolet,
+                                            fontSize = 12.sp,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    OutlinedButton(
+                                        onClick = { onOpenLocationProfile(currentReading) },
+                                        border = BorderStroke(1.dp, GoldPrimary.copy(alpha = 0.6f)),
+                                        colors = ButtonDefaults.outlinedButtonColors(contentColor = GoldLight),
+                                        shape = RoundedCornerShape(8.dp),
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .defaultMinSize(minHeight = 40.dp)
+                                            .testTag("quick_card_profile_button")
+                                    ) {
+                                        Text("Profile", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                                    }
+
+                                    Button(
+                                        onClick = { showReadingSheet = true },
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = GoldPrimary,
+                                            contentColor = CosmicDarkBackground
+                                        ),
+                                        shape = RoundedCornerShape(8.dp),
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .defaultMinSize(minHeight = 40.dp)
+                                    ) {
+                                        Text("Reading", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                                    }
+                                }
                             }
-
-                            Button(
-                                onClick = { showReadingSheet = true },
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = GoldPrimary,
-                                    contentColor = CosmicDarkBackground
-                                ),
-                                shape = RoundedCornerShape(8.dp),
-                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
+                        } else {
+                            Row(
+                                modifier = Modifier.padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text("Reading", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                Box(
+                                    modifier = Modifier
+                                        .size(44.dp)
+                                        .clip(CircleShape)
+                                        .background(GoldPrimary.copy(alpha = 0.2f)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = "${currentReading.overallResonanceScore}",
+                                        color = GoldPrimary,
+                                        fontWeight = FontWeight.Bold,
+                                        fontSize = 16.sp
+                                    )
+                                }
+
+                                Spacer(modifier = Modifier.width(10.dp))
+
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = currentReading.locationName,
+                                        color = TextWhite,
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = currentReading.dominantLines.firstOrNull()?.line?.label ?: "Open Cosmic Sky",
+                                        color = MysticViolet,
+                                        fontSize = 12.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+
+                                Spacer(modifier = Modifier.width(8.dp))
+
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    OutlinedButton(
+                                        onClick = { onOpenLocationProfile(currentReading) },
+                                        border = BorderStroke(1.dp, GoldPrimary.copy(alpha = 0.6f)),
+                                        colors = ButtonDefaults.outlinedButtonColors(contentColor = GoldLight),
+                                        shape = RoundedCornerShape(8.dp),
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                                        modifier = Modifier
+                                            .defaultMinSize(minHeight = 40.dp)
+                                            .testTag("quick_card_profile_button")
+                                    ) {
+                                        Text("Profile", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                                    }
+
+                                    Button(
+                                        onClick = { showReadingSheet = true },
+                                        colors = ButtonDefaults.buttonColors(
+                                            containerColor = GoldPrimary,
+                                            contentColor = CosmicDarkBackground
+                                        ),
+                                        shape = RoundedCornerShape(8.dp),
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                                        modifier = Modifier.defaultMinSize(minHeight = 40.dp)
+                                    ) {
+                                        Text("Reading", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                                    }
+                                }
                             }
                         }
                     }
@@ -1944,6 +2047,7 @@ fun AstroMapView(
     if (showReadingSheet) {
         ModalBottomSheet(
             onDismissRequest = { showReadingSheet = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
             containerColor = CosmicDarkSurface,
             scrimColor = Color.Black.copy(alpha = 0.6f)
         ) {
@@ -2010,6 +2114,7 @@ fun AstroMapView(
     if (showTimelineSheet) {
         ModalBottomSheet(
             onDismissRequest = { showTimelineSheet = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
             containerColor = CosmicDarkSurface,
             scrimColor = Color.Black.copy(alpha = 0.6f)
         ) {
@@ -2024,6 +2129,7 @@ fun AstroMapView(
     if (showMoodBoardSheet) {
         ModalBottomSheet(
             onDismissRequest = { showMoodBoardSheet = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
             containerColor = CosmicDarkSurface,
             scrimColor = Color.Black.copy(alpha = 0.6f)
         ) {
@@ -2048,6 +2154,7 @@ fun AstroMapView(
     if (showTransportSheet) {
         ModalBottomSheet(
             onDismissRequest = { showTransportSheet = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
             containerColor = CosmicDarkSurface,
             scrimColor = Color.Black.copy(alpha = 0.6f)
         ) {
@@ -2208,8 +2315,9 @@ fun DetailedReadingSheetContent(
     LazyColumn(
         modifier = Modifier
             .fillMaxWidth()
-            .imePadding()
-            .padding(horizontal = 20.dp, vertical = 8.dp),
+            .navigationBarsPadding()
+            .imePadding(),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
@@ -2284,13 +2392,13 @@ fun DetailedReadingSheetContent(
             Spacer(modifier = Modifier.height(8.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                DomainScoreCard("Career", reading.careerScore, Icons.Filled.Work, GoldPrimary)
-                DomainScoreCard("Love", reading.loveScore, Icons.Filled.Favorite, RoseVenus)
-                DomainScoreCard("Home", reading.relocationScore, Icons.Filled.Home, AzureMercury)
-                DomainScoreCard("Travel", reading.travelScore, Icons.Filled.FlightTakeoff, MysticViolet)
-                DomainScoreCard("Spirit", reading.spiritualScore, Icons.Filled.SelfImprovement, EmeraldEarth)
+                DomainScoreCard("Career", reading.careerScore, Icons.Filled.Work, GoldPrimary, Modifier.weight(1f))
+                DomainScoreCard("Love", reading.loveScore, Icons.Filled.Favorite, RoseVenus, Modifier.weight(1f))
+                DomainScoreCard("Home", reading.relocationScore, Icons.Filled.Home, AzureMercury, Modifier.weight(1f))
+                DomainScoreCard("Travel", reading.travelScore, Icons.Filled.FlightTakeoff, MysticViolet, Modifier.weight(1f))
+                DomainScoreCard("Spirit", reading.spiritualScore, Icons.Filled.SelfImprovement, EmeraldEarth, Modifier.weight(1f))
             }
         }
 
@@ -2358,7 +2466,10 @@ fun DetailedReadingSheetContent(
                 shape = RoundedCornerShape(12.dp)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         Icon(
                             Icons.Filled.Psychology,
                             contentDescription = null,
@@ -2370,14 +2481,16 @@ fun DetailedReadingSheetContent(
                             text = "Human Design Locational Field",
                             color = TextWhite,
                             fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.weight(1f)
                         )
-                        Spacer(modifier = Modifier.weight(1f))
+                        Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = "${reading.humanDesignScore}/100 Match",
                             color = MysticViolet,
                             fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1
                         )
                     }
 
@@ -2507,11 +2620,14 @@ fun DetailedReadingSheetContent(
                         contentColor = Color(0xFFDDD6FE)
                     ),
                     shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.weight(1f)
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .defaultMinSize(minHeight = 46.dp)
                 ) {
                     Icon(Icons.Filled.Palette, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Mood Board", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text("Mood Board", fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
 
                 FilledTonalButton(
@@ -2521,11 +2637,14 @@ fun DetailedReadingSheetContent(
                         contentColor = GoldLight
                     ),
                     shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.weight(1f)
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .defaultMinSize(minHeight = 46.dp)
                 ) {
                     Icon(Icons.Filled.Timeline, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Peak Timeline", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text("Peak Timeline", fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
 
@@ -2538,6 +2657,7 @@ fun DetailedReadingSheetContent(
                     contentColor = Color.White
                 ),
                 shape = RoundedCornerShape(10.dp),
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .defaultMinSize(minHeight = 48.dp)
@@ -2561,14 +2681,15 @@ fun DetailedReadingSheetContent(
                         contentColor = RoseVenus
                     ),
                     shape = RoundedCornerShape(10.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
                     modifier = Modifier
                         .weight(1f)
-                        .defaultMinSize(minHeight = 44.dp)
+                        .defaultMinSize(minHeight = 46.dp)
                         .testTag("sheet_friend_match_button")
                 ) {
                     Icon(Icons.Filled.People, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Compare Friend", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text("Compare Friend", fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
 
                 FilledTonalButton(
@@ -2578,14 +2699,15 @@ fun DetailedReadingSheetContent(
                         contentColor = GoldLight
                     ),
                     shape = RoundedCornerShape(10.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
                     modifier = Modifier
                         .weight(1f)
-                        .defaultMinSize(minHeight = 44.dp)
+                        .defaultMinSize(minHeight = 46.dp)
                         .testTag("sheet_best_dates_button")
                 ) {
                     Icon(Icons.Filled.CalendarMonth, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Best Dates", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text("Best Dates", fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
 
@@ -2598,8 +2720,10 @@ fun DetailedReadingSheetContent(
                     contentColor = TextWhite
                 ),
                 shape = RoundedCornerShape(10.dp),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                 modifier = Modifier
                     .fillMaxWidth()
+                    .defaultMinSize(minHeight = 46.dp)
                     .testTag("open_chart_overlay_button")
             ) {
                 Icon(Icons.Filled.Layers, contentDescription = null, tint = GoldPrimary, modifier = Modifier.size(16.dp))
@@ -2613,18 +2737,21 @@ fun DetailedReadingSheetContent(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 12.dp),
+                    .padding(top = 8.dp, bottom = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 OutlinedButton(
                     onClick = onAskAi,
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = MysticViolet),
                     shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.weight(1f)
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .defaultMinSize(minHeight = 48.dp)
                 ) {
                     Icon(Icons.Filled.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Ask AI", fontSize = 14.sp)
+                    Text("Ask AI", fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
 
                 Button(
@@ -2637,11 +2764,14 @@ fun DetailedReadingSheetContent(
                         contentColor = CosmicDarkBackground
                     ),
                     shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.weight(1.2f)
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                    modifier = Modifier
+                        .weight(1.2f)
+                        .defaultMinSize(minHeight = 48.dp)
                 ) {
                     Icon(Icons.Filled.BookmarkAdd, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text(if (isSavedConfirmation) "Saved!" else "Save Location", fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    Text(if (isSavedConfirmation) "Saved!" else "Save Location", fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
@@ -2649,20 +2779,28 @@ fun DetailedReadingSheetContent(
 }
 
 @Composable
-fun DomainScoreCard(title: String, score: Int, icon: androidx.compose.ui.graphics.vector.ImageVector, color: Color) {
+fun DomainScoreCard(
+    title: String,
+    score: Int,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    color: Color,
+    modifier: Modifier = Modifier
+) {
     Card(
         colors = CardDefaults.cardColors(containerColor = CosmicDarkSurfaceVariant),
         shape = RoundedCornerShape(10.dp),
-        modifier = Modifier.width(64.dp)
+        modifier = modifier
     ) {
         Column(
-            modifier = Modifier.padding(vertical = 8.dp, horizontal = 4.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 8.dp, horizontal = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(18.dp))
             Spacer(modifier = Modifier.height(4.dp))
-            Text(text = "$score", color = TextWhite, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-            Text(text = title, color = TextMuted, fontSize = 10.sp, maxLines = 1)
+            Text(text = "$score", color = TextWhite, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            Text(text = title, color = TextMuted, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }

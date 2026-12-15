@@ -169,19 +169,37 @@ fun ChartDestinationOverlayScreen(
                 title = {
                     Column {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Chart ⇄ Destination Overlay", color = TextWhite, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                            Text(
+                                text = "Chart ⇄ Destination Overlay",
+                                color = TextWhite,
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false)
+                            )
                             Spacer(modifier = Modifier.width(6.dp))
                             Surface(
                                 color = GoldPrimary.copy(alpha = 0.2f),
                                 shape = RoundedCornerShape(4.dp)
                             ) {
-                                Text("Brunch Edition", color = GoldLight, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
+                                Text(
+                                    text = "Brunch Edition",
+                                    color = GoldLight,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                )
                             }
                         }
                         Text(
                             text = "Overlaid with ${chosenDestination.name}, ${chosenDestination.country}",
                             color = TextMuted,
-                            fontSize = 12.sp
+                            fontSize = 12.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 },
@@ -225,17 +243,14 @@ fun ChartDestinationOverlayScreen(
             // Dynamic Side-by-Side Dual Pane or Single-Pane View
             when (viewMode) {
                 OverlayViewMode.SPLIT -> {
-                    // Mobile Stacked Side-by-Side Dual Pane
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            // Left Card: Birth Chart Wheel
+                    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                        val sideBySide = maxWidth >= 460.dp
+                        val paneChart: @Composable (Modifier) -> Unit = { paneModifier ->
                             Card(
                                 colors = CardDefaults.cardColors(containerColor = CosmicDarkSurface),
                                 shape = RoundedCornerShape(14.dp),
                                 border = BorderStroke(1.dp, CosmicBorder),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .testTag("side_by_side_chart_pane")
+                                modifier = paneModifier.testTag("side_by_side_chart_pane")
                             ) {
                                 Column(
                                     modifier = Modifier.padding(10.dp),
@@ -251,7 +266,15 @@ fun ChartDestinationOverlayScreen(
                                         Text("Natal Chart", color = GoldLight, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                                     }
                                     Spacer(modifier = Modifier.height(4.dp))
-                                    Text("${natalPlacement.planet.displayName} in ${natalPlacement.sign.displayName} (H${natalPlacement.house} • ${activeHouseSystem.displayName})", color = TextMuted, fontSize = 10.sp, fontWeight = FontWeight.Medium)
+                                    Text(
+                                        text = "${natalPlacement.planet.displayName} in ${natalPlacement.sign.displayName} (H${natalPlacement.house} • ${activeHouseSystem.displayName})",
+                                        color = TextMuted,
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        textAlign = TextAlign.Center,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                     Spacer(modifier = Modifier.height(6.dp))
 
                                     BirthChartWheelCanvas(
@@ -259,20 +282,19 @@ fun ChartDestinationOverlayScreen(
                                         selectedPlanet = selectedResonancePlanet,
                                         onSelectPlanet = { selectedResonancePlanet = it },
                                         modifier = Modifier
-                                            .size(175.dp)
+                                            .widthIn(max = if (sideBySide) 210.dp else 250.dp)
+                                            .aspectRatio(1f)
                                             .padding(2.dp)
                                     )
                                 }
                             }
-
-                            // Right Card: Destination Map Overlay
+                        }
+                        val paneMap: @Composable (Modifier) -> Unit = { paneModifier ->
                             Card(
                                 colors = CardDefaults.cardColors(containerColor = CosmicDarkSurface),
                                 shape = RoundedCornerShape(14.dp),
                                 border = BorderStroke(1.dp, GoldPrimary.copy(alpha = 0.5f)),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .testTag("side_by_side_map_pane")
+                                modifier = paneModifier.testTag("side_by_side_map_pane")
                             ) {
                                 Column(
                                     modifier = Modifier.padding(10.dp),
@@ -285,7 +307,14 @@ fun ChartDestinationOverlayScreen(
                                     ) {
                                         Icon(Icons.Filled.Explore, contentDescription = null, tint = MysticViolet, modifier = Modifier.size(14.dp))
                                         Spacer(modifier = Modifier.width(4.dp))
-                                        Text("${chosenDestination.name} Map", color = MysticViolet, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                                        Text(
+                                            text = "${chosenDestination.name} Map",
+                                            color = MysticViolet,
+                                            fontSize = 12.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
                                     }
                                     Spacer(modifier = Modifier.height(4.dp))
                                     Text(
@@ -293,7 +322,9 @@ fun ChartDestinationOverlayScreen(
                                         color = TextMuted,
                                         fontSize = 10.sp,
                                         fontWeight = FontWeight.Medium,
-                                        maxLines = 1
+                                        textAlign = TextAlign.Center,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                     Spacer(modifier = Modifier.height(6.dp))
 
@@ -302,10 +333,23 @@ fun ChartDestinationOverlayScreen(
                                         astroLines = allAstroLines,
                                         selectedPlanet = selectedResonancePlanet,
                                         modifier = Modifier
-                                            .size(175.dp)
+                                            .widthIn(max = if (sideBySide) 210.dp else 250.dp)
+                                            .aspectRatio(1f)
                                             .padding(2.dp)
                                     )
                                 }
+                            }
+                        }
+
+                        if (sideBySide) {
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                paneChart(Modifier.weight(1f))
+                                paneMap(Modifier.weight(1f))
+                            }
+                        } else {
+                            Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                paneChart(Modifier.fillMaxWidth())
+                                paneMap(Modifier.fillMaxWidth())
                             }
                         }
                     }
@@ -378,12 +422,23 @@ fun ChartDestinationOverlayScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
                             Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = GoldPrimary, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Planetary Lines Active at ${chosenDestination.name}", color = TextWhite, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            Text(
+                                text = "Planetary Lines Active at ${chosenDestination.name}",
+                                color = TextWhite,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
-                        Text("${destinationInfluences.size} nearby lines", color = TextMuted, fontSize = 11.sp)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("${destinationInfluences.size} nearby lines", color = TextMuted, fontSize = 11.sp, maxLines = 1, softWrap = false)
                     }
 
                     Spacer(modifier = Modifier.height(10.dp))
@@ -451,14 +506,15 @@ fun ChartDestinationOverlayScreen(
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = GoldLight),
                     border = BorderStroke(1.dp, GoldPrimary.copy(alpha = 0.6f)),
                     shape = RoundedCornerShape(12.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
                     modifier = Modifier
                         .weight(1f)
-                        .height(48.dp)
+                        .defaultMinSize(minHeight = 48.dp)
                         .testTag("overlay_save_inquiry_button")
                 ) {
                     Icon(Icons.Filled.BookmarkAdd, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Save Destination", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Text("Save Destination", fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
 
                 Button(
@@ -467,14 +523,15 @@ fun ChartDestinationOverlayScreen(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = GoldPrimary, contentColor = CosmicDarkBackground),
                     shape = RoundedCornerShape(12.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
                     modifier = Modifier
                         .weight(1.2f)
-                        .height(48.dp)
+                        .defaultMinSize(minHeight = 48.dp)
                         .testTag("overlay_transport_map_button")
                 ) {
                     Icon(Icons.Filled.FlightTakeoff, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Transport on Map", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Text("Transport on Map", fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
 
@@ -509,16 +566,20 @@ fun ChartDestinationOverlayScreen(
 
         val sheetFocusManager = LocalFocusManager.current
 
+        val pickerSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
         ModalBottomSheet(
             onDismissRequest = { showCityPickerSheet = false },
+            sheetState = pickerSheetState,
             containerColor = CosmicDarkSurface
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .navigationBarsPadding()
                     .imePadding()
-                    .padding(20.dp)
-                    .verticalScroll(rememberScrollState()),
+                    .verticalScroll(rememberScrollState())
+                    .padding(20.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 Text(
@@ -658,9 +719,15 @@ fun ChartDestinationOverlayScreen(
                             showCityPickerSheet = false
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = GoldPrimary, contentColor = CosmicDarkBackground),
-                        modifier = Modifier.fillMaxWidth()
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 48.dp)
                     ) {
-                        Text("Overlay \"${firstGeo?.shortLabel ?: customSearchInput.trim()}\" (${"%.4f".format(resolvedCoords.first)}°, ${"%.4f".format(resolvedCoords.second)}°)")
+                        Text(
+                            text = "Overlay \"${firstGeo?.shortLabel ?: customSearchInput.trim()}\" (${"%.4f".format(resolvedCoords.first)}°, ${"%.4f".format(resolvedCoords.second)}°)",
+                            textAlign = TextAlign.Center
+                        )
                     }
                 }
 
@@ -695,11 +762,12 @@ fun ChartDestinationOverlayScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Column {
+                            Column(modifier = Modifier.weight(1f)) {
                                 Text(city.name, color = TextWhite, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                                 Text("${city.country} • ${city.environmentType}", color = TextMuted, fontSize = 11.sp)
                             }
                             if (city.name == chosenDestination.name) {
+                                Spacer(modifier = Modifier.width(8.dp))
                                 Icon(Icons.Filled.Check, contentDescription = "Selected", tint = GoldPrimary)
                             }
                         }
@@ -733,7 +801,10 @@ private fun DestinationHeaderCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f)
+                ) {
                     Box(
                         modifier = Modifier
                             .size(38.dp)
@@ -745,10 +816,25 @@ private fun DestinationHeaderCard(
                     }
                     Spacer(modifier = Modifier.width(10.dp))
                     Column {
-                        Text(destination.name, color = TextWhite, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                        Text(destination.country, color = Color(0xFFC7D2FE), fontSize = 12.sp)
+                        Text(
+                            text = destination.name,
+                            color = TextWhite,
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = destination.country,
+                            color = Color(0xFFC7D2FE),
+                            fontSize = 12.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 }
+
+                Spacer(modifier = Modifier.width(8.dp))
 
                 Surface(
                     color = when {
@@ -767,6 +853,8 @@ private fun DestinationHeaderCard(
                         },
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        softWrap = false,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                     )
                 }
@@ -781,11 +869,14 @@ private fun DestinationHeaderCard(
                 Text(
                     text = "Coordinates: ${"%.2f".format(destination.latitude)}° N, ${"%.2f".format(destination.longitude)}° E • Vibe: $dominantTheme",
                     color = TextMuted,
-                    fontSize = 11.sp
+                    fontSize = 11.sp,
+                    modifier = Modifier.weight(1f)
                 )
+                Spacer(modifier = Modifier.width(8.dp))
                 TextButton(
                     onClick = onChangeDestinationClick,
-                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 2.dp)
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                    modifier = Modifier.defaultMinSize(minHeight = 40.dp)
                 ) {
                     Text("Change", color = GoldLight, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
@@ -826,7 +917,9 @@ private fun SingleChoiceSegmentedModeBar(
                         fontSize = 12.sp,
                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                         textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(vertical = 8.dp)
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp)
                     )
                 }
             }
@@ -1023,7 +1116,10 @@ private fun NatalVsRelocatedSynthesisCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.weight(1f)
+                ) {
                     Box(
                         modifier = Modifier
                             .size(36.dp)
@@ -1050,6 +1146,8 @@ private fun NatalVsRelocatedSynthesisCard(
                         )
                     }
                 }
+
+                Spacer(modifier = Modifier.width(8.dp))
 
                 Surface(
                     color = Color(planet.colorHex).copy(alpha = 0.15f),

@@ -4,6 +4,7 @@ import androidx.compose.animation.*
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -31,6 +32,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -252,7 +254,10 @@ fun BirthChartScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
                             Box(
                                 modifier = Modifier
                                     .size(42.dp)
@@ -263,21 +268,27 @@ fun BirthChartScreen(
                                 Text("☕️", fontSize = 22.sp)
                             }
                             Spacer(modifier = Modifier.width(12.dp))
-                            Column {
+                            Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = "Your Birth Chart & Energy Guide",
                                     color = TextWhite,
                                     fontSize = 18.sp,
-                                    fontWeight = FontWeight.Bold
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
                                     text = "Plain English • Zero Astrology Jargon Needed",
                                     color = GoldLight,
                                     fontSize = 12.sp,
-                                    fontWeight = FontWeight.SemiBold
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                         }
+
+                        Spacer(modifier = Modifier.width(8.dp))
 
                         IconButton(
                             onClick = { showFormEditor = !showFormEditor },
@@ -325,12 +336,17 @@ fun BirthChartScreen(
                             )
                         }
 
+                        Spacer(modifier = Modifier.width(8.dp))
+
                         Text(
                             text = if (showFormEditor) "Close" else "Edit",
                             color = GoldLight,
                             fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
-                            modifier = Modifier.clickable { showFormEditor = !showFormEditor }
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .clickable { showFormEditor = !showFormEditor }
+                                .padding(horizontal = 8.dp, vertical = 6.dp)
                         )
                     }
                 }
@@ -407,7 +423,9 @@ fun BirthChartScreen(
 
                         // Quick Time Preset Chips
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             listOf("08:00 (Morning)", "12:00 (Noon)", "14:30 (Afternoon)", "20:00 (Evening)").forEach { preset ->
@@ -516,8 +534,10 @@ fun BirthChartScreen(
                             onClick = { gpsRequester.requestGps() },
                             border = BorderStroke(1.dp, EmeraldEarth.copy(alpha = 0.7f)),
                             shape = RoundedCornerShape(10.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .defaultMinSize(minHeight = 48.dp)
                                 .testTag("chart_use_gps_button")
                         ) {
                             if (gpsRequester.isLocating) {
@@ -530,7 +550,8 @@ fun BirthChartScreen(
                                 text = if (gpsRequester.isLocating) "Locking Phone GPS Coordinates..." else "Can't find city? Use Phone GPS Coordinates",
                                 color = EmeraldEarth,
                                 fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold
+                                fontWeight = FontWeight.SemiBold,
+                                textAlign = TextAlign.Center
                             )
                         }
 
@@ -567,8 +588,20 @@ fun BirthChartScreen(
                                     horizontalArrangement = Arrangement.SpaceBetween,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text("HUMAN DESIGN SNAPSHOT", color = MysticViolet, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                                    Text("Sun Gate #${liveHdResult.consciousSunGate} • Style ${liveHdResult.profile}", color = GoldLight, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                    Text(
+                                        text = "HUMAN DESIGN SNAPSHOT",
+                                        color = MysticViolet,
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = "Sun Gate #${liveHdResult.consciousSunGate} • Style ${liveHdResult.profile}",
+                                        color = GoldLight,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
                                 }
                                 Text(
                                     text = "${liveHdResult.type} • ${liveHdResult.authority} decisions • ${liveHdResult.environment}",
@@ -586,14 +619,20 @@ fun BirthChartScreen(
                                 contentColor = CosmicDarkBackground
                             ),
                             shape = RoundedCornerShape(10.dp),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(46.dp)
+                                .defaultMinSize(minHeight = 48.dp)
                                 .testTag("calculate_birth_chart_button")
                         ) {
                             Icon(Icons.Filled.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Recalculate & Sync Chart + Human Design", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                            Text(
+                                text = "Recalculate & Sync Chart + Human Design",
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 13.sp,
+                                textAlign = TextAlign.Center
+                            )
                         }
                     }
                 }
@@ -679,16 +718,23 @@ fun BirthChartScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
                             Icon(Icons.Filled.PieChart, contentDescription = null, tint = GoldPrimary, modifier = Modifier.size(20.dp))
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = "Your Birth Chart Wheel",
                                 color = TextWhite,
                                 fontSize = 16.sp,
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
+
+                        Spacer(modifier = Modifier.width(8.dp))
 
                         Text(
                             text = "Tap any planet",
@@ -721,7 +767,9 @@ fun BirthChartScreen(
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Row(
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState()),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
@@ -776,6 +824,7 @@ fun BirthChartScreen(
                         onSelectPlanet = { planet -> selectedPlanet = planet },
                         modifier = Modifier
                             .fillMaxWidth()
+                            .widthIn(max = 380.dp)
                             .padding(8.dp)
                     )
 
@@ -824,7 +873,10 @@ fun BirthChartScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.weight(1f)
+                            ) {
                                 Box(
                                     modifier = Modifier
                                         .size(38.dp)
@@ -840,7 +892,7 @@ fun BirthChartScreen(
                                     )
                                 }
                                 Spacer(modifier = Modifier.width(10.dp))
-                                Column {
+                                Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = "${currentPlacement.planet.displayName} in ${currentPlacement.sign.displayName}",
                                         color = TextWhite,
@@ -855,9 +907,11 @@ fun BirthChartScreen(
                                 }
                             }
 
+                            Spacer(modifier = Modifier.width(8.dp))
+
                             AssistChip(
                                 onClick = { onNavigateToMapWithPlanet(currentPlacement.planet) },
-                                label = { Text("Show on Map", fontSize = 11.sp, fontWeight = FontWeight.Bold) },
+                                label = { Text("Show on Map", fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1) },
                                 leadingIcon = {
                                     Icon(Icons.Filled.Explore, contentDescription = null, modifier = Modifier.size(14.dp))
                                 },
@@ -969,7 +1023,10 @@ fun BirthChartScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
                             Icon(Icons.Filled.Hub, contentDescription = null, tint = GoldPrimary, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(
@@ -979,6 +1036,7 @@ fun BirthChartScreen(
                                 fontWeight = FontWeight.Bold
                             )
                         }
+                        Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = "${calculatedChart.aspects.size} links",
                             color = TextMuted,
@@ -1017,6 +1075,7 @@ fun BirthChartScreen(
                                         modifier = Modifier.weight(1f)
                                     )
                                     val orb = kotlin.math.abs(asp.exactDiffDeg - asp.aspect.angleDeg)
+                                    Spacer(modifier = Modifier.width(8.dp))
                                     Text(
                                         text = "${"%.1f".format(orb)}° match",
                                         color = Color(asp.aspect.colorHex),
@@ -1071,6 +1130,7 @@ fun BirthChartScreen(
                                             fontWeight = FontWeight.Bold,
                                             modifier = Modifier.weight(1f)
                                         )
+                                        Spacer(modifier = Modifier.width(8.dp))
                                         Text(
                                             text = "${"%.1f".format(ang.orbDeg)}° close",
                                             color = Color(ang.aspect.colorHex),
@@ -1144,7 +1204,15 @@ fun BirthChartScreen(
                     Spacer(modifier = Modifier.width(14.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Side-by-Side Chart Overlay", color = TextWhite, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                            Text(
+                                text = "Side-by-Side Chart Overlay",
+                                color = TextWhite,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false)
+                            )
                             Spacer(modifier = Modifier.width(6.dp))
                             Surface(
                                 color = GoldPrimary.copy(alpha = 0.25f),
@@ -1430,10 +1498,34 @@ private fun BigThreePill(
                 .padding(8.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(text = symbol, color = color, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+            Text(
+                text = symbol,
+                color = color,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center
+            )
             Spacer(modifier = Modifier.height(2.dp))
-            Text(text = sign, color = TextWhite, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-            Text(text = title, color = TextMuted, fontSize = 9.sp)
+            Text(
+                text = sign,
+                color = TextWhite,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center
+            )
+            Text(
+                text = title,
+                color = TextMuted,
+                fontSize = 9.sp,
+                maxLines = 2,
+                lineHeight = 12.sp,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center
+            )
         }
     }
 }
@@ -1472,7 +1564,10 @@ private fun DestinationPickerBox(
                     text = selectedCity.substringBefore(","),
                     color = TextWhite,
                     fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
                 )
                 Icon(Icons.Filled.ArrowDropDown, contentDescription = null, tint = GoldLight)
             }
@@ -1545,6 +1640,7 @@ private fun CityGritLiftMiniCard(
                         fontWeight = FontWeight.SemiBold
                     )
                 }
+                Spacer(modifier = Modifier.width(8.dp))
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(8.dp))

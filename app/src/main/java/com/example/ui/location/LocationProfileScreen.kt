@@ -250,6 +250,7 @@ fun LocationProfileScreen(
                                         fontWeight = FontWeight.Bold
                                     )
                                 }
+                                Spacer(modifier = Modifier.width(8.dp))
                                 Column(horizontalAlignment = Alignment.End) {
                                     Box(
                                         modifier = Modifier
@@ -317,13 +318,14 @@ fun LocationProfileScreen(
                                         contentColor = Color(0xFFDDD6FE)
                                     ),
                                     shape = RoundedCornerShape(10.dp),
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
                                     modifier = Modifier
                                         .weight(1f)
-                                        .defaultMinSize(minHeight = 44.dp)
+                                        .defaultMinSize(minHeight = 46.dp)
                                 ) {
                                     Icon(Icons.Filled.Layers, contentDescription = null, modifier = Modifier.size(16.dp))
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Chart Overlay", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                    Text("Chart Overlay", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
 
                                 OutlinedButton(
@@ -331,13 +333,14 @@ fun LocationProfileScreen(
                                     border = BorderStroke(1.dp, GoldPrimary.copy(alpha = 0.5f)),
                                     colors = ButtonDefaults.outlinedButtonColors(contentColor = GoldLight),
                                     shape = RoundedCornerShape(10.dp),
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
                                     modifier = Modifier
                                         .weight(1f)
-                                        .defaultMinSize(minHeight = 44.dp)
+                                        .defaultMinSize(minHeight = 46.dp)
                                 ) {
                                     Icon(Icons.Filled.Explore, contentDescription = null, modifier = Modifier.size(16.dp))
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Open Map", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                                    Text("Open Map", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                             }
 
@@ -538,10 +541,11 @@ fun LocationProfileScreen(
                                     fontSize = 12.sp
                                 )
                             }
+                            Spacer(modifier = Modifier.width(8.dp))
                             FilterChip(
                                 selected = onlyPeakHistory,
                                 onClick = { onlyPeakHistory = !onlyPeakHistory },
-                                label = { Text("Peaks 85%+", fontSize = 11.sp) },
+                                label = { Text("Peaks 85%+", fontSize = 11.sp, maxLines = 1, softWrap = false) },
                                 colors = FilterChipDefaults.filterChipColors(
                                     selectedContainerColor = MysticViolet,
                                     selectedLabelColor = Color.White
@@ -745,26 +749,58 @@ fun LocationProfileScreen(
                                 Spacer(modifier = Modifier.height(8.dp))
 
                                 // 1-5 Energy Star Rating
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Text("Energy Rating:", color = GoldLight, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        (1..5).forEach { star ->
-                                            IconButton(
-                                                onClick = { vibeRating = star },
-                                                modifier = Modifier
-                                                    .size(48.dp)
-                                                    .testTag("vibe_star_$star")
-                                            ) {
-                                                Icon(
-                                                    imageVector = if (star <= vibeRating) Icons.Filled.Star else Icons.Filled.StarBorder,
-                                                    contentDescription = "Rate $star stars",
-                                                    tint = if (star <= vibeRating) GoldPrimary else TextMuted,
-                                                    modifier = Modifier.size(24.dp)
-                                                )
+                                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                                    val stackRating = maxWidth < 340.dp
+                                    if (stackRating) {
+                                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                            Text("Energy Rating:", color = GoldLight, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                (1..5).forEach { star ->
+                                                    IconButton(
+                                                        onClick = { vibeRating = star },
+                                                        modifier = Modifier
+                                                            .size(48.dp)
+                                                            .testTag("vibe_star_$star")
+                                                    ) {
+                                                        Icon(
+                                                            imageVector = if (star <= vibeRating) Icons.Filled.Star else Icons.Filled.StarBorder,
+                                                            contentDescription = "Rate $star stars",
+                                                            tint = if (star <= vibeRating) GoldPrimary else TextMuted,
+                                                            modifier = Modifier.size(24.dp)
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    } else {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            Text(
+                                                text = "Energy Rating:",
+                                                color = GoldLight,
+                                                fontSize = 13.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                (1..5).forEach { star ->
+                                                    IconButton(
+                                                        onClick = { vibeRating = star },
+                                                        modifier = Modifier
+                                                            .size(48.dp)
+                                                            .testTag("vibe_star_$star")
+                                                    ) {
+                                                        Icon(
+                                                            imageVector = if (star <= vibeRating) Icons.Filled.Star else Icons.Filled.StarBorder,
+                                                            contentDescription = "Rate $star stars",
+                                                            tint = if (star <= vibeRating) GoldPrimary else TextMuted,
+                                                            modifier = Modifier.size(24.dp)
+                                                        )
+                                                    }
+                                                }
                                             }
                                         }
                                     }
@@ -867,6 +903,9 @@ fun LocationProfileScreen(
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
                                         Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .horizontalScroll(rememberScrollState()),
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                                         ) {
@@ -945,7 +984,10 @@ private fun HistoricalLineCard(item: HistoricalPlanetaryLine) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Box(
                         modifier = Modifier
                             .size(34.dp)
@@ -976,6 +1018,8 @@ private fun HistoricalLineCard(item: HistoricalPlanetaryLine) {
                         )
                     }
                 }
+
+                Spacer(modifier = Modifier.width(8.dp))
 
                 Box(
                     modifier = Modifier
@@ -1038,6 +1082,7 @@ private fun InfluenceProfileCard(influence: BirthChartLocationInfluence) {
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.weight(1f)
                 )
+                Spacer(modifier = Modifier.width(8.dp))
                 Box(
                     modifier = Modifier
                         .clip(RoundedCornerShape(6.dp))

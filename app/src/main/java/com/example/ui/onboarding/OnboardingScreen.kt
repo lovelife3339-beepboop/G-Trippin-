@@ -172,6 +172,7 @@ fun OnboardingScreen(
             .testTag("onboarding_screen")
     ) {
         Box(
+            contentAlignment = Alignment.TopCenter,
             modifier = Modifier
                 .fillMaxSize()
                 .background(
@@ -185,7 +186,9 @@ fun OnboardingScreen(
                 .padding(horizontal = 20.dp, vertical = 16.dp)
         ) {
             Column(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .widthIn(max = 600.dp),
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
                 // Top Progress & Header
@@ -198,12 +201,19 @@ fun OnboardingScreen(
                         Text(
                             text = "G TRIPPIN' WALKTHROUGH",
                             style = MaterialTheme.typography.labelSmall,
-                            color = GoldLight
+                            color = GoldLight,
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
                         )
+                        Spacer(modifier = Modifier.width(8.dp))
                         if (canDismiss) {
                             TextButton(
                                 onClick = onDismiss,
-                                modifier = Modifier.testTag("onboarding_close_button")
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                                modifier = Modifier
+                                    .defaultMinSize(minHeight = 44.dp)
+                                    .testTag("onboarding_close_button")
                             ) {
                                 Text("Close", color = TextMuted)
                             }
@@ -295,7 +305,7 @@ fun OnboardingScreen(
                 // Bottom Stepper Buttons
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     if (step > 0) {
@@ -304,14 +314,20 @@ fun OnboardingScreen(
                             border = BorderStroke(1.dp, CosmicBorder),
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = TextWhite),
                             shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                             modifier = Modifier
-                                .weight(0.9f)
+                                .weight(0.85f)
                                 .defaultMinSize(minHeight = 48.dp)
                                 .testTag("onboarding_back_button")
                         ) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Back", fontWeight = FontWeight.SemiBold)
+                            Text(
+                                text = "Back",
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                            )
                         }
                     }
 
@@ -353,15 +369,18 @@ fun OnboardingScreen(
                             contentColor = CosmicDarkBackground
                         ),
                         shape = RoundedCornerShape(12.dp),
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                         modifier = Modifier
-                            .weight(1.4f)
+                            .weight(1.45f)
                             .defaultMinSize(minHeight = 50.dp)
                             .testTag(if (step < 3) "onboarding_next_button" else "onboarding_finish_button")
                     ) {
                         Text(
-                            text = if (step < 3) "Next Step" else "Launch My Cosmic Map",
+                            text = if (step < 3) "Next Step" else "Launch Map",
                             fontWeight = FontWeight.Bold,
-                            fontSize = 15.sp
+                            fontSize = 15.sp,
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Icon(
@@ -564,7 +583,8 @@ private fun OnboardingStepTwoCalibration(
                 text = if (isLocatingGps) "Getting Phone GPS Coordinates..." else "Can't find country/city? Use Phone GPS",
                 color = EmeraldEarth,
                 fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold
+                fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.Center
             )
         }
 
@@ -603,7 +623,7 @@ private fun OnboardingStepTwoCalibration(
                     Icon(Icons.Filled.MyLocation, contentDescription = null, tint = GoldPrimary)
                 }
                 Spacer(modifier = Modifier.width(10.dp))
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = if (isGeocoding) "GEOCODING LOCATION..." else "GEOCODED COORDINATES",
                         style = MaterialTheme.typography.labelSmall,
@@ -619,7 +639,9 @@ private fun OnboardingStepTwoCalibration(
                         Text(
                             text = "${loc.shortLabel} • ${loc.source.label}",
                             color = TextMuted,
-                            fontSize = 11.sp
+                            fontSize = 11.sp,
+                            maxLines = 2,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                         )
                     }
                 }

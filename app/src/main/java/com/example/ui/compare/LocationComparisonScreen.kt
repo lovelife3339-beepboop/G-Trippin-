@@ -123,7 +123,14 @@ fun LocationComparisonDialog(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Filled.CompareArrows, contentDescription = null, tint = GoldPrimary)
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("City Showdown & Notes", color = TextWhite, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            text = "City Showdown & Notes",
+                            color = TextWhite,
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
                     }
                 },
                 navigationIcon = {
@@ -149,6 +156,7 @@ fun LocationComparisonDialog(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
+                .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -299,13 +307,19 @@ fun LocationComparisonDialog(
                                         text = side.cityName,
                                         color = accent,
                                         fontSize = 14.sp,
-                                        fontWeight = FontWeight.Bold
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f)
                                     )
+                                    Spacer(modifier = Modifier.width(8.dp))
                                     Text(
                                         text = side.bestForLabel,
                                         color = TextMuted,
                                         fontSize = 11.sp,
-                                        fontWeight = FontWeight.SemiBold
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        softWrap = false
                                     )
                                 }
                                 Text(
@@ -459,11 +473,22 @@ fun LocationComparisonDialog(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
                             Icon(Icons.Filled.Notes, contentDescription = null, tint = GoldPrimary, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Notes for ${selectedInquiryA.locationName}", color = TextWhite, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                            Text(
+                                text = "Notes for ${selectedInquiryA.locationName}",
+                                color = TextWhite,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
+                        Spacer(modifier = Modifier.width(8.dp))
                         TextButton(onClick = { editingNotesA = !editingNotesA }) {
                             Text(if (editingNotesA) "Done" else "Edit", color = GoldLight, fontSize = 12.sp)
                         }
@@ -518,11 +543,22 @@ fun LocationComparisonDialog(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
                             Icon(Icons.Filled.Notes, contentDescription = null, tint = MysticViolet, modifier = Modifier.size(18.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Notes for ${selectedInquiryB.locationName}", color = TextWhite, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                            Text(
+                                text = "Notes for ${selectedInquiryB.locationName}",
+                                color = TextWhite,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
+                        Spacer(modifier = Modifier.width(8.dp))
                         TextButton(onClick = { editingNotesB = !editingNotesB }) {
                             Text(if (editingNotesB) "Done" else "Edit", color = MysticViolet, fontSize = 12.sp)
                         }
@@ -618,11 +654,19 @@ fun LocationComparisonDialog(
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = MysticViolet, contentColor = Color.White),
                             shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.weight(1f)
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                            modifier = Modifier
+                                .weight(1f)
+                                .defaultMinSize(minHeight = 48.dp)
                         ) {
                             Icon(Icons.Filled.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Ask AI to Compare Both Cities", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            Text(
+                                text = "Ask AI to Compare Both Cities",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold,
+                                textAlign = TextAlign.Center
+                            )
                         }
                     }
                 }
@@ -729,13 +773,16 @@ private fun LocationPickerModal(
     onSelect: (LocationInquiry) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val pickerSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
         onDismissRequest = onDismiss,
+        sheetState = pickerSheetState,
         containerColor = CosmicDarkSurface
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .navigationBarsPadding()
                 .padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
             Text(

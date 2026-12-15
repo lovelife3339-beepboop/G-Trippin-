@@ -1,5 +1,6 @@
 package com.example.ui.profile
 
+import android.content.Intent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -24,12 +25,16 @@ import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.R
 import com.example.astro.HumanDesignAuthority
 import com.example.astro.HumanDesignEnvironment
 import com.example.astro.HumanDesignType
@@ -169,7 +174,9 @@ fun ProfileScreen(
     ) {
         Column(
             modifier = Modifier
+                .widthIn(max = 640.dp)
                 .fillMaxSize()
+                .align(Alignment.TopCenter)
                 .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(20.dp),
@@ -192,19 +199,23 @@ fun ProfileScreen(
                     )
                 }
                 Spacer(modifier = Modifier.width(14.dp))
-                Column {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = displayName.ifBlank { "Astrological Profile" },
                         color = TextWhite,
                         fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = email.ifBlank {
                             if (isLocalMode) "Local Device Storage (Offline Mode)" else "Google Authenticated User"
                         },
                         color = if (isLocalMode) EmeraldEarth else TextMuted,
-                        fontSize = 13.sp
+                        fontSize = 13.sp,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
@@ -238,6 +249,7 @@ fun ProfileScreen(
                                 contentColor = GoldLight
                             ),
                             shape = RoundedCornerShape(10.dp),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .defaultMinSize(minHeight = 48.dp)
@@ -245,7 +257,12 @@ fun ProfileScreen(
                         ) {
                             Icon(Icons.Filled.CloudUpload, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Sign In with Google for Cloud Sync", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text(
+                                text = "Sign In with Google for Cloud Sync",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                textAlign = TextAlign.Center
+                            )
                         }
                     }
                 }
@@ -424,8 +441,10 @@ fun ProfileScreen(
                         onClick = { gpsRequester.requestGps() },
                         border = BorderStroke(1.dp, EmeraldEarth.copy(alpha = 0.7f)),
                         shape = RoundedCornerShape(10.dp),
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                         modifier = Modifier
                             .fillMaxWidth()
+                            .defaultMinSize(minHeight = 48.dp)
                             .testTag("profile_use_gps_button")
                     ) {
                         if (gpsRequester.isLocating) {
@@ -438,7 +457,8 @@ fun ProfileScreen(
                             text = if (gpsRequester.isLocating) "Locking Phone GPS Coordinates..." else "Can't find city? Use Phone GPS Coordinates",
                             color = EmeraldEarth,
                             fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold
+                            fontWeight = FontWeight.SemiBold,
+                            textAlign = TextAlign.Center
                         )
                     }
 
@@ -523,11 +543,21 @@ fun ProfileScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
                             Icon(Icons.Filled.Psychology, contentDescription = null, tint = MysticViolet, modifier = Modifier.size(20.dp))
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Your Human Design Summary", color = MysticViolet, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                            Text(
+                                text = "Your Human Design Summary",
+                                color = MysticViolet,
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold
+                            )
                         }
+
+                        Spacer(modifier = Modifier.width(8.dp))
 
                         Button(
                             onClick = {
@@ -537,12 +567,14 @@ fun ProfileScreen(
                                 selectedHdEnvironment = autoHdResult.environment
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = GoldPrimary, contentColor = CosmicDarkBackground),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
-                            modifier = Modifier.height(30.dp).testTag("sync_hd_from_chart_button")
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                            modifier = Modifier
+                                .defaultMinSize(minHeight = 40.dp)
+                                .testTag("sync_hd_from_chart_button")
                         ) {
-                            Icon(Icons.Filled.AutoAwesome, contentDescription = null, modifier = Modifier.size(13.dp))
+                            Icon(Icons.Filled.AutoAwesome, contentDescription = null, modifier = Modifier.size(14.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text("Auto-Sync", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            Text("Auto-Sync", fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                         }
                     }
 
@@ -561,8 +593,8 @@ fun ProfileScreen(
                             modifier = Modifier.weight(1f)
                         ) {
                             Column(modifier = Modifier.padding(10.dp)) {
-                                Text("BATTERY TYPE", color = TextMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                                Text(autoHdResult.type, color = GoldLight, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                                Text("BATTERY TYPE", color = TextMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(autoHdResult.type, color = GoldLight, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 2, lineHeight = 16.sp, overflow = TextOverflow.Ellipsis)
                             }
                         }
                         Surface(
@@ -571,8 +603,8 @@ fun ProfileScreen(
                             modifier = Modifier.weight(1f)
                         ) {
                             Column(modifier = Modifier.padding(10.dp)) {
-                                Text("DECISION STYLE", color = TextMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                                Text(autoHdResult.authority, color = MysticViolet, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                                Text("DECISION STYLE", color = TextMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(autoHdResult.authority, color = MysticViolet, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 2, lineHeight = 16.sp, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }
@@ -584,8 +616,8 @@ fun ProfileScreen(
                             modifier = Modifier.weight(1f)
                         ) {
                             Column(modifier = Modifier.padding(10.dp)) {
-                                Text("PERSONALITY STYLE", color = TextMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                                Text(autoHdResult.profile, color = EmeraldEarth, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                Text("PERSONALITY STYLE", color = TextMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(autoHdResult.profile, color = EmeraldEarth, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             }
                         }
                         Surface(
@@ -594,8 +626,8 @@ fun ProfileScreen(
                             modifier = Modifier.weight(1f)
                         ) {
                             Column(modifier = Modifier.padding(10.dp)) {
-                                Text("BEST SPACES", color = TextMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                                Text(autoHdResult.environment, color = AzureMercury, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                                Text("BEST SPACES", color = TextMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(autoHdResult.environment, color = AzureMercury, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 2, lineHeight = 16.sp, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }
@@ -691,14 +723,15 @@ fun ProfileScreen(
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = GoldPrimary, contentColor = CosmicDarkBackground),
                 shape = RoundedCornerShape(12.dp),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(50.dp)
+                    .defaultMinSize(minHeight = 50.dp)
                     .testTag("save_profile_button")
             ) {
                 Icon(Icons.Filled.Save, contentDescription = null, modifier = Modifier.size(20.dp))
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Save Profile & Calibrate Lines", fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Text("Save Profile & Calibrate Lines", fontSize = 15.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
             }
 
             if (showSaveToast) {
@@ -762,11 +795,14 @@ fun ProfileScreen(
                         onClick = onOpenReviews,
                         colors = ButtonDefaults.buttonColors(containerColor = MysticViolet, contentColor = Color.White),
                         shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.fillMaxWidth().height(42.dp)
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 46.dp)
                     ) {
                         Icon(Icons.Filled.RateReview, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("View & Leave Live Reviews", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        Text("View & Leave Live Reviews", fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                     }
                 }
             }
@@ -801,14 +837,21 @@ fun ProfileScreen(
                                 contentColor = RoseVenus
                             ),
                             shape = RoundedCornerShape(10.dp),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
                             modifier = Modifier
                                 .weight(1f)
-                                .defaultMinSize(minHeight = 44.dp)
+                                .defaultMinSize(minHeight = 46.dp)
                                 .testTag("profile_crew_compatibility_button")
                         ) {
                             Icon(Icons.Filled.People, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Crew Match", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text(
+                                text = "Crew Match",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
 
                         FilledTonalButton(
@@ -818,14 +861,21 @@ fun ProfileScreen(
                                 contentColor = GoldLight
                             ),
                             shape = RoundedCornerShape(10.dp),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
                             modifier = Modifier
                                 .weight(1f)
-                                .defaultMinSize(minHeight = 44.dp)
+                                .defaultMinSize(minHeight = 46.dp)
                                 .testTag("profile_transit_dates_button")
                         ) {
                             Icon(Icons.Filled.NotificationsActive, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("Transit Alerts", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            Text(
+                                text = "Transit Alerts",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
                     }
 
@@ -834,35 +884,74 @@ fun ProfileScreen(
                         border = BorderStroke(1.dp, CosmicBorder),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = TextWhite),
                         shape = RoundedCornerShape(10.dp),
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .defaultMinSize(minHeight = 44.dp)
+                            .defaultMinSize(minHeight = 48.dp)
                             .testTag("replay_onboarding_button")
                     ) {
                         Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = GoldPrimary, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Replay Cosmic Onboarding Walkthrough", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            text = "Replay Cosmic Onboarding Walkthrough",
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            textAlign = TextAlign.Center
+                        )
                     }
                 }
             }
 
             Spacer(modifier = Modifier.height(6.dp))
 
+            val shareAppMessage = stringResource(R.string.share_app_message)
+            val shareAppChooserTitle = stringResource(R.string.share_app_chooser_title)
+            val shareAppLabel = stringResource(R.string.share_app_button)
+
+            // Share App
+            OutlinedButton(
+                onClick = {
+                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, shareAppMessage)
+                    }
+                    context.startActivity(Intent.createChooser(shareIntent, shareAppChooserTitle))
+                },
+                border = BorderStroke(1.dp, GoldPrimary.copy(alpha = 0.55f)),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = GoldLight),
+                shape = RoundedCornerShape(12.dp),
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .defaultMinSize(minHeight = 48.dp)
+                    .testTag("share_app_button")
+            ) {
+                Icon(Icons.Filled.Share, contentDescription = null, tint = GoldPrimary, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = shareAppLabel,
+                    fontWeight = FontWeight.SemiBold,
+                    textAlign = TextAlign.Center
+                )
+            }
+
             // Sign Out / Exit Local Mode
             OutlinedButton(
                 onClick = onSignOut,
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
                 shape = RoundedCornerShape(12.dp),
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp)
+                    .defaultMinSize(minHeight = 48.dp)
                     .testTag("sign_out_button")
             ) {
                 Icon(Icons.Filled.Logout, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = if (isLocalMode) "Open Sign-In Options" else "Sign Out",
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.SemiBold,
+                    textAlign = TextAlign.Center
                 )
             }
         }

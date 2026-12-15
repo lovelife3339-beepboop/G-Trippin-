@@ -19,6 +19,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.astro.*
@@ -85,11 +87,20 @@ fun ObscureChartsSheet(
                 TopAppBar(
                     title = {
                         Column {
-                            Text("Bonus & Deep-Dive Charts", color = TextWhite, fontWeight = FontWeight.Bold, fontSize = 18.sp)
                             Text(
-                                "${calculatedChart.birthDate} • ${calculatedChart.birthCity}",
+                                text = "Bonus & Deep-Dive Charts",
+                                color = TextWhite,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 18.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = "${calculatedChart.birthDate} • ${calculatedChart.birthCity}",
                                 color = GoldLight,
-                                fontSize = 12.sp
+                                fontSize = 12.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     },
@@ -133,8 +144,10 @@ fun ObscureChartsSheet(
                 }
 
                 LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(16.dp),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .navigationBarsPadding(),
+                    contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 32.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     when (activeTab) {
@@ -165,11 +178,19 @@ fun ObscureChartsSheet(
                                         onAskAiDeepDive("Analyze my Pre-Natal Syzygy (${preNatalReport.syzygy.moonSign.displayName}) and Conception Epoch (${preNatalReport.conceptionEpoch.sunSign.displayName} Sun) for travel sanctuary affinity.")
                                     },
                                     border = BorderStroke(1.dp, GoldPrimary.copy(alpha = 0.6f)),
-                                    modifier = Modifier.fillMaxWidth()
+                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .defaultMinSize(minHeight = 48.dp)
                                 ) {
                                     Icon(Icons.Filled.AutoAwesome, contentDescription = null, tint = GoldPrimary, modifier = Modifier.size(16.dp))
                                     Spacer(modifier = Modifier.width(8.dp))
-                                    Text("Ask AI to Interpret Pre-Natal Lineages", color = GoldLight, fontWeight = FontWeight.SemiBold)
+                                    Text(
+                                        text = "Ask AI to Interpret Pre-Natal Lineages",
+                                        color = GoldLight,
+                                        fontWeight = FontWeight.SemiBold,
+                                        textAlign = TextAlign.Center
+                                    )
                                 }
                             }
                         }
@@ -250,6 +271,7 @@ fun ObscureChartsSheet(
                                                 Text("Natal ${"%.1f".format(hp.natalDegree)}° → Solar Arc ${hp.solarArcSign.displayName}", color = TextMuted, fontSize = 11.sp)
                                             }
                                         }
+                                        Spacer(modifier = Modifier.width(8.dp))
                                         Surface(
                                             color = MysticViolet.copy(alpha = 0.25f),
                                             shape = RoundedCornerShape(8.dp)
@@ -318,6 +340,7 @@ fun ObscureChartsSheet(
                                                 fontSize = 13.sp,
                                                 modifier = Modifier.weight(1f)
                                             )
+                                            Spacer(modifier = Modifier.width(8.dp))
                                             Surface(
                                                 color = if (hit.isActiveWindow) EmeraldEarth.copy(alpha = 0.25f) else GoldPrimary.copy(alpha = 0.16f),
                                                 shape = RoundedCornerShape(6.dp)
@@ -367,14 +390,18 @@ fun ObscureChartsSheet(
                                             horizontalArrangement = Arrangement.SpaceBetween,
                                             verticalAlignment = Alignment.CenterVertically
                                         ) {
-                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                modifier = Modifier.weight(1f)
+                                            ) {
                                                 Text(ret.asteroid.symbol, color = GoldPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                                                 Spacer(modifier = Modifier.width(8.dp))
-                                                Column {
+                                                Column(modifier = Modifier.weight(1f)) {
                                                     Text(ret.asteroid.displayName, color = TextWhite, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                                                     Text("${ret.asteroid.category} • Cycle ${"%.2f".format(ret.asteroid.orbitalPeriodYears)}y", color = MysticViolet, fontSize = 11.sp)
                                                 }
                                             }
+                                            Spacer(modifier = Modifier.width(8.dp))
                                             Surface(
                                                 color = EmeraldEarth.copy(alpha = 0.2f),
                                                 shape = RoundedCornerShape(8.dp)
@@ -421,10 +448,15 @@ private fun PreNatalCard(snapshot: PreNatalEpochSnapshot, accentColor: Color) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(snapshot.title, color = accentColor, fontWeight = FontWeight.Bold, fontSize = 15.sp)
             Text("${snapshot.subtitle} • ${snapshot.epochDateLabel}", color = TextMuted, fontSize = 11.sp)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                AssistChip(onClick = {}, label = { Text("☉ ${snapshot.sunSign.displayName}", fontSize = 11.sp) })
-                AssistChip(onClick = {}, label = { Text("☽ ${snapshot.moonSign.displayName}", fontSize = 11.sp) })
-                AssistChip(onClick = {}, label = { Text("AC ${snapshot.ascendantSign.displayName}", fontSize = 11.sp) })
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                AssistChip(onClick = {}, label = { Text("☉ ${snapshot.sunSign.displayName}", fontSize = 11.sp, maxLines = 1) })
+                AssistChip(onClick = {}, label = { Text("☽ ${snapshot.moonSign.displayName}", fontSize = 11.sp, maxLines = 1) })
+                AssistChip(onClick = {}, label = { Text("AC ${snapshot.ascendantSign.displayName}", fontSize = 11.sp, maxLines = 1) })
             }
             snapshot.placementsSummary.forEach { line ->
                 Text("• $line", color = GoldLight, fontSize = 12.sp)
