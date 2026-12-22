@@ -114,13 +114,13 @@ fun SavedInquiriesScreen(
                             contentColor = GoldLight
                         ),
                         shape = RoundedCornerShape(10.dp),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                         modifier = Modifier
-                            .defaultMinSize(minHeight = 40.dp)
+                            .defaultMinSize(minHeight = 48.dp)
                             .testTag("compare_button")
                     ) {
                         Icon(Icons.Filled.CompareArrows, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(4.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
                         Text("Compare", fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                     }
                 }
@@ -517,10 +517,10 @@ fun SavedInquiriesScreen(
                                     border = androidx.compose.foundation.BorderStroke(1.dp, GoldPrimary.copy(alpha = 0.55f)),
                                     colors = ButtonDefaults.outlinedButtonColors(contentColor = GoldLight),
                                     shape = RoundedCornerShape(10.dp),
-                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .defaultMinSize(minHeight = 46.dp)
+                                        .defaultMinSize(minHeight = 48.dp)
                                         .testTag("open_inquiry_profile_${inq.id}")
                                 ) {
                                     Icon(Icons.Filled.AutoStories, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -567,18 +567,18 @@ fun SavedInquiriesScreen(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .horizontalScroll(rememberScrollState()),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                                     ) {
                                         OutlinedButton(
                                             onClick = { inquiryToEditNotes = inq },
                                             colors = ButtonDefaults.outlinedButtonColors(contentColor = TextWhite),
                                             shape = RoundedCornerShape(8.dp),
-                                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                                            modifier = Modifier.defaultMinSize(minHeight = 44.dp)
+                                            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+                                            modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                                         ) {
                                             Icon(Icons.Filled.EditNote, contentDescription = null, modifier = Modifier.size(15.dp))
-                                            Spacer(modifier = Modifier.width(4.dp))
-                                            Text("Notes", fontSize = 11.sp, maxLines = 1, softWrap = false)
+                                            Spacer(modifier = Modifier.width(6.dp))
+                                            Text("Notes", fontSize = 12.sp, maxLines = 1, softWrap = false)
                                         }
 
                                         // Social Media Aspect Sharing
@@ -611,12 +611,12 @@ fun SavedInquiriesScreen(
                                             },
                                             colors = ButtonDefaults.outlinedButtonColors(contentColor = AzureMercury),
                                             shape = RoundedCornerShape(8.dp),
-                                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                                            modifier = Modifier.defaultMinSize(minHeight = 44.dp)
+                                            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+                                            modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                                         ) {
                                             Icon(Icons.Filled.Share, contentDescription = "Share on Social Media", modifier = Modifier.size(15.dp))
-                                            Spacer(modifier = Modifier.width(4.dp))
-                                            Text("Share", fontSize = 11.sp, maxLines = 1, softWrap = false)
+                                            Spacer(modifier = Modifier.width(6.dp))
+                                            Text("Share", fontSize = 12.sp, maxLines = 1, softWrap = false)
                                         }
 
                                         if (inquiries.size >= 2) {
@@ -627,12 +627,12 @@ fun SavedInquiriesScreen(
                                                 },
                                                 colors = ButtonDefaults.outlinedButtonColors(contentColor = GoldLight),
                                                 shape = RoundedCornerShape(8.dp),
-                                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                                                modifier = Modifier.defaultMinSize(minHeight = 44.dp)
+                                                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+                                                modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                                             ) {
                                                 Icon(Icons.Filled.CompareArrows, contentDescription = null, modifier = Modifier.size(15.dp))
-                                                Spacer(modifier = Modifier.width(4.dp))
-                                                Text("Compare", fontSize = 11.sp, maxLines = 1, softWrap = false)
+                                                Spacer(modifier = Modifier.width(6.dp))
+                                                Text("Compare", fontSize = 12.sp, maxLines = 1, softWrap = false)
                                             }
                                         }
 
@@ -640,12 +640,12 @@ fun SavedInquiriesScreen(
                                             onClick = { onAskAiForLocation(inq) },
                                             colors = ButtonDefaults.buttonColors(containerColor = MysticViolet, contentColor = Color.White),
                                             shape = RoundedCornerShape(8.dp),
-                                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                                            modifier = Modifier.defaultMinSize(minHeight = 44.dp)
+                                            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+                                            modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                                         ) {
                                             Icon(Icons.Filled.AutoAwesome, contentDescription = null, modifier = Modifier.size(15.dp))
-                                            Spacer(modifier = Modifier.width(4.dp))
-                                            Text("AI Consult", fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                                            Spacer(modifier = Modifier.width(6.dp))
+                                            Text("AI Consult", fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                                         }
                                     }
                                 }

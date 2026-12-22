@@ -120,9 +120,9 @@ fun HumanDesignDeepDiveCard(
                         contentColor = GoldLight
                     ),
                     shape = RoundedCornerShape(10.dp),
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                     modifier = Modifier
-                        .defaultMinSize(minHeight = 44.dp)
+                        .defaultMinSize(minHeight = 48.dp)
                         .testTag("customize_hd_type_button")
                 ) {
                     Icon(

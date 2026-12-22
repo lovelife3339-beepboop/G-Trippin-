@@ -224,7 +224,7 @@ fun TransportToPlaceSheet(
             },
             border = BorderStroke(1.dp, EmeraldEarth.copy(alpha = 0.7f)),
             shape = RoundedCornerShape(10.dp),
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
             modifier = Modifier
                 .fillMaxWidth()
                 .defaultMinSize(minHeight = 48.dp)
@@ -337,8 +337,8 @@ fun TransportToPlaceSheet(
                                 contentColor = CosmicDarkBackground
                             ),
                             shape = RoundedCornerShape(8.dp),
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
-                            modifier = Modifier.defaultMinSize(minHeight = 40.dp)
+                            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+                            modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                         ) {
                             Text("Transport", fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                         }
@@ -347,6 +347,6 @@ fun TransportToPlaceSheet(
             }
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(24.dp))
     }
 }

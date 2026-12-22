@@ -28,6 +28,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -309,7 +310,7 @@ fun LocationProfileScreen(
 
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
                                 FilledTonalButton(
                                     onClick = { onOpenChartOverlay(cityForActions) },
@@ -318,14 +319,14 @@ fun LocationProfileScreen(
                                         contentColor = Color(0xFFDDD6FE)
                                     ),
                                     shape = RoundedCornerShape(10.dp),
-                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                                     modifier = Modifier
                                         .weight(1f)
-                                        .defaultMinSize(minHeight = 46.dp)
+                                        .defaultMinSize(minHeight = 48.dp)
                                 ) {
                                     Icon(Icons.Filled.Layers, contentDescription = null, modifier = Modifier.size(16.dp))
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Chart Overlay", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text("Chart Overlay", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
                                 }
 
                                 OutlinedButton(
@@ -333,25 +334,25 @@ fun LocationProfileScreen(
                                     border = BorderStroke(1.dp, GoldPrimary.copy(alpha = 0.5f)),
                                     colors = ButtonDefaults.outlinedButtonColors(contentColor = GoldLight),
                                     shape = RoundedCornerShape(10.dp),
-                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                                     modifier = Modifier
                                         .weight(1f)
-                                        .defaultMinSize(minHeight = 46.dp)
+                                        .defaultMinSize(minHeight = 48.dp)
                                 ) {
                                     Icon(Icons.Filled.Explore, contentDescription = null, modifier = Modifier.size(16.dp))
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Open Map", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text("Open Map", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
                                 }
                             }
 
-                            Spacer(modifier = Modifier.height(8.dp))
+                            Spacer(modifier = Modifier.height(12.dp))
 
                             // Friend Compatibility, Best Dates, Share Card, Offline Pack & PDF Export Actions
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .horizontalScroll(rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
                                 if (onOpenFriendCompatibility != null) {
                                     FilledTonalButton(
@@ -361,8 +362,9 @@ fun LocationProfileScreen(
                                             contentColor = RoseVenus
                                         ),
                                         shape = RoundedCornerShape(10.dp),
+                                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                                         modifier = Modifier
-                                            .defaultMinSize(minHeight = 44.dp)
+                                            .defaultMinSize(minHeight = 48.dp)
                                             .testTag("profile_friend_match_button")
                                     ) {
                                         Icon(Icons.Filled.People, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -379,8 +381,9 @@ fun LocationProfileScreen(
                                             contentColor = GoldLight
                                         ),
                                         shape = RoundedCornerShape(10.dp),
+                                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                                         modifier = Modifier
-                                            .defaultMinSize(minHeight = 44.dp)
+                                            .defaultMinSize(minHeight = 48.dp)
                                             .testTag("profile_best_dates_button")
                                     ) {
                                         Icon(Icons.Filled.CalendarMonth, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -402,8 +405,9 @@ fun LocationProfileScreen(
                                         border = BorderStroke(1.dp, EmeraldEarth.copy(alpha = 0.6f)),
                                         colors = ButtonDefaults.outlinedButtonColors(contentColor = EmeraldEarth),
                                         shape = RoundedCornerShape(10.dp),
+                                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                                         modifier = Modifier
-                                            .defaultMinSize(minHeight = 44.dp)
+                                            .defaultMinSize(minHeight = 48.dp)
                                             .testTag("profile_offline_pack_button")
                                     ) {
                                         Icon(
@@ -428,8 +432,9 @@ fun LocationProfileScreen(
                                         border = BorderStroke(1.dp, AzureMercury.copy(alpha = 0.6f)),
                                         colors = ButtonDefaults.outlinedButtonColors(contentColor = AzureMercury),
                                         shape = RoundedCornerShape(10.dp),
+                                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                                         modifier = Modifier
-                                            .defaultMinSize(minHeight = 44.dp)
+                                            .defaultMinSize(minHeight = 48.dp)
                                             .testTag("profile_export_pdf_button")
                                     ) {
                                         Icon(Icons.Filled.PictureAsPdf, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -444,8 +449,9 @@ fun LocationProfileScreen(
                                         border = BorderStroke(1.dp, MysticViolet.copy(alpha = 0.6f)),
                                         colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFDDD6FE)),
                                         shape = RoundedCornerShape(10.dp),
+                                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                                         modifier = Modifier
-                                            .defaultMinSize(minHeight = 44.dp)
+                                            .defaultMinSize(minHeight = 48.dp)
                                             .testTag("profile_share_card_button")
                                     ) {
                                         Icon(Icons.Filled.Share, contentDescription = null, modifier = Modifier.size(16.dp))

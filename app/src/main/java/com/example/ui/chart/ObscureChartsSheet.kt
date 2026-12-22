@@ -178,7 +178,7 @@ fun ObscureChartsSheet(
                                         onAskAiDeepDive("Analyze my Pre-Natal Syzygy (${preNatalReport.syzygy.moonSign.displayName}) and Conception Epoch (${preNatalReport.conceptionEpoch.sunSign.displayName} Sun) for travel sanctuary affinity.")
                                     },
                                     border = BorderStroke(1.dp, GoldPrimary.copy(alpha = 0.6f)),
-                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .defaultMinSize(minHeight = 48.dp)

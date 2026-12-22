@@ -57,6 +57,7 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -1754,7 +1755,7 @@ fun AstroMapView(
                                     selectedContainerColor = Color(goal.colorHex),
                                     selectedLabelColor = Color.Black
                                 ),
-                                modifier = Modifier.defaultMinSize(minHeight = 32.dp)
+                                modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                             )
                         }
                     }
@@ -1845,7 +1846,7 @@ fun AstroMapView(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             dailyBriefing.topCities.take(3).forEachIndexed { idx, entry ->
                                 val isSelectedCity = selectedLocation?.name == entry.city.name
@@ -1873,7 +1874,7 @@ fun AstroMapView(
                                         selectedLabelColor = CosmicDarkBackground
                                     ),
                                     modifier = Modifier
-                                        .defaultMinSize(minHeight = 32.dp)
+                                        .defaultMinSize(minHeight = 48.dp)
                                         .testTag("map_auspicious_chip_${entry.city.name.lowercase()}")
                                 )
                             }
@@ -1934,20 +1935,20 @@ fun AstroMapView(
                                 }
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                                 ) {
                                     OutlinedButton(
                                         onClick = { onOpenLocationProfile(currentReading) },
                                         border = BorderStroke(1.dp, GoldPrimary.copy(alpha = 0.6f)),
                                         colors = ButtonDefaults.outlinedButtonColors(contentColor = GoldLight),
                                         shape = RoundedCornerShape(8.dp),
-                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                                         modifier = Modifier
                                             .weight(1f)
-                                            .defaultMinSize(minHeight = 40.dp)
+                                            .defaultMinSize(minHeight = 48.dp)
                                             .testTag("quick_card_profile_button")
                                     ) {
-                                        Text("Profile", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                                        Text("Profile", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
                                     }
 
                                     Button(
@@ -1957,12 +1958,12 @@ fun AstroMapView(
                                             contentColor = CosmicDarkBackground
                                         ),
                                         shape = RoundedCornerShape(8.dp),
-                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                                         modifier = Modifier
                                             .weight(1f)
-                                            .defaultMinSize(minHeight = 40.dp)
+                                            .defaultMinSize(minHeight = 48.dp)
                                     ) {
-                                        Text("Reading", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                                        Text("Reading", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
                                     }
                                 }
                             }
@@ -2008,15 +2009,15 @@ fun AstroMapView(
 
                                 Spacer(modifier = Modifier.width(8.dp))
 
-                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                     OutlinedButton(
                                         onClick = { onOpenLocationProfile(currentReading) },
                                         border = BorderStroke(1.dp, GoldPrimary.copy(alpha = 0.6f)),
                                         colors = ButtonDefaults.outlinedButtonColors(contentColor = GoldLight),
                                         shape = RoundedCornerShape(8.dp),
-                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                                         modifier = Modifier
-                                            .defaultMinSize(minHeight = 40.dp)
+                                            .defaultMinSize(minHeight = 48.dp)
                                             .testTag("quick_card_profile_button")
                                     ) {
                                         Text("Profile", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
@@ -2029,8 +2030,8 @@ fun AstroMapView(
                                             contentColor = CosmicDarkBackground
                                         ),
                                         shape = RoundedCornerShape(8.dp),
-                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                                        modifier = Modifier.defaultMinSize(minHeight = 40.dp)
+                                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+                                        modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                                     ) {
                                         Text("Reading", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                                     }
@@ -2317,7 +2318,7 @@ fun DetailedReadingSheetContent(
             .fillMaxWidth()
             .navigationBarsPadding()
             .imePadding(),
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 10.dp),
+        contentPadding = PaddingValues(start = 20.dp, top = 12.dp, end = 20.dp, bottom = 28.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
@@ -2611,7 +2612,7 @@ fun DetailedReadingSheetContent(
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 FilledTonalButton(
                     onClick = onOpenMoodBoard,
@@ -2620,14 +2621,14 @@ fun DetailedReadingSheetContent(
                         contentColor = Color(0xFFDDD6FE)
                     ),
                     shape = RoundedCornerShape(10.dp),
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                     modifier = Modifier
                         .weight(1f)
-                        .defaultMinSize(minHeight = 46.dp)
+                        .defaultMinSize(minHeight = 48.dp)
                 ) {
                     Icon(Icons.Filled.Palette, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Mood Board", fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("Mood Board", fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                 }
 
                 FilledTonalButton(
@@ -2637,18 +2638,18 @@ fun DetailedReadingSheetContent(
                         contentColor = GoldLight
                     ),
                     shape = RoundedCornerShape(10.dp),
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                     modifier = Modifier
                         .weight(1f)
-                        .defaultMinSize(minHeight = 46.dp)
+                        .defaultMinSize(minHeight = 48.dp)
                 ) {
                     Icon(Icons.Filled.Timeline, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Peak Timeline", fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("Peak Timeline", fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                 }
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
             Button(
                 onClick = onOpenLocationProfile,
@@ -2657,7 +2658,7 @@ fun DetailedReadingSheetContent(
                     contentColor = Color.White
                 ),
                 shape = RoundedCornerShape(10.dp),
-                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .defaultMinSize(minHeight = 48.dp)
@@ -2665,14 +2666,14 @@ fun DetailedReadingSheetContent(
             ) {
                 Icon(Icons.Filled.AutoStories, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Full Location Profile (History & Vibe Checks)", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                Text("Full Location Profile (History & Vibe Checks)", fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 FilledTonalButton(
                     onClick = onOpenFriendCompatibility,
@@ -2681,15 +2682,15 @@ fun DetailedReadingSheetContent(
                         contentColor = RoseVenus
                     ),
                     shape = RoundedCornerShape(10.dp),
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                     modifier = Modifier
                         .weight(1f)
-                        .defaultMinSize(minHeight = 46.dp)
+                        .defaultMinSize(minHeight = 48.dp)
                         .testTag("sheet_friend_match_button")
                 ) {
                     Icon(Icons.Filled.People, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Compare Friend", fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("Compare Friend", fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                 }
 
                 FilledTonalButton(
@@ -2699,19 +2700,19 @@ fun DetailedReadingSheetContent(
                         contentColor = GoldLight
                     ),
                     shape = RoundedCornerShape(10.dp),
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                     modifier = Modifier
                         .weight(1f)
-                        .defaultMinSize(minHeight = 46.dp)
+                        .defaultMinSize(minHeight = 48.dp)
                         .testTag("sheet_best_dates_button")
                 ) {
                     Icon(Icons.Filled.CalendarMonth, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Best Dates", fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("Best Dates", fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                 }
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
             FilledTonalButton(
                 onClick = onOpenChartOverlay,
@@ -2720,15 +2721,15 @@ fun DetailedReadingSheetContent(
                     contentColor = TextWhite
                 ),
                 shape = RoundedCornerShape(10.dp),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .defaultMinSize(minHeight = 46.dp)
+                    .defaultMinSize(minHeight = 48.dp)
                     .testTag("open_chart_overlay_button")
             ) {
                 Icon(Icons.Filled.Layers, contentDescription = null, tint = GoldPrimary, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("Side-by-Side Chart Overlay", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text("Side-by-Side Chart Overlay", fontSize = 12.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
             }
         }
 
@@ -2737,21 +2738,21 @@ fun DetailedReadingSheetContent(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 8.dp, bottom = 16.dp),
+                    .padding(top = 12.dp, bottom = 24.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 OutlinedButton(
                     onClick = onAskAi,
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = MysticViolet),
                     shape = RoundedCornerShape(10.dp),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                     modifier = Modifier
                         .weight(1f)
                         .defaultMinSize(minHeight = 48.dp)
                 ) {
                     Icon(Icons.Filled.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Ask AI", fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("Ask AI", fontSize = 14.sp, textAlign = TextAlign.Center)
                 }
 
                 Button(
@@ -2764,14 +2765,14 @@ fun DetailedReadingSheetContent(
                         contentColor = CosmicDarkBackground
                     ),
                     shape = RoundedCornerShape(10.dp),
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                     modifier = Modifier
                         .weight(1.2f)
                         .defaultMinSize(minHeight = 48.dp)
                 ) {
                     Icon(Icons.Filled.BookmarkAdd, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text(if (isSavedConfirmation) "Saved!" else "Save Location", fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(if (isSavedConfirmation) "Saved!" else "Save Location", fontSize = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                 }
             }
         }

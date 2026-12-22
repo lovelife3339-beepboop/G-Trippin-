@@ -227,12 +227,12 @@ fun CyclocartographyPlaybackHud(
 
                     Spacer(modifier = Modifier.width(6.dp))
 
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         TextButton(
                             onClick = onCycleSpeed,
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                             modifier = Modifier
-                                .defaultMinSize(minHeight = 40.dp)
+                                .defaultMinSize(minHeight = 48.dp)
                                 .testTag("cyclo_speed_button")
                         ) {
                             Text(
@@ -244,9 +244,9 @@ fun CyclocartographyPlaybackHud(
                         }
                         TextButton(
                             onClick = onResetToday,
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                             modifier = Modifier
-                                .defaultMinSize(minHeight = 40.dp)
+                                .defaultMinSize(minHeight = 48.dp)
                                 .testTag("cyclo_reset_button")
                         ) {
                             Text("Today", color = EmeraldEarth, fontSize = 11.sp, fontWeight = FontWeight.Bold)

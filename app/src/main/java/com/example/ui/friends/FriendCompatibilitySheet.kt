@@ -294,9 +294,10 @@ fun FriendCompatibilitySheet(
                         },
                         border = BorderStroke(1.dp, EmeraldEarth.copy(alpha = 0.65f)),
                         shape = RoundedCornerShape(10.dp),
+                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .defaultMinSize(minHeight = 44.dp)
+                            .defaultMinSize(minHeight = 48.dp)
                             .testTag("friend_use_gps_button")
                     ) {
                         if (friendGpsRequester.isLocating) {
@@ -358,7 +359,7 @@ fun FriendCompatibilitySheet(
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = GoldPrimary, contentColor = CosmicDarkBackground),
                         shape = RoundedCornerShape(10.dp),
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .defaultMinSize(minHeight = 48.dp)
@@ -502,7 +503,7 @@ fun FriendCompatibilitySheet(
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = RoseVenus, contentColor = Color.White),
                         shape = RoundedCornerShape(10.dp),
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .defaultMinSize(minHeight = 48.dp)
@@ -518,7 +519,10 @@ fun FriendCompatibilitySheet(
 
         TextButton(
             onClick = onDismiss,
-            modifier = Modifier.align(Alignment.CenterHorizontally)
+            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+            modifier = Modifier
+                .align(Alignment.CenterHorizontally)
+                .defaultMinSize(minHeight = 48.dp)
         ) {
             Text("Done", color = TextMuted)
         }

@@ -179,7 +179,7 @@ fun ProfileScreen(
                 .align(Alignment.TopCenter)
                 .imePadding()
                 .verticalScroll(rememberScrollState())
-                .padding(20.dp),
+                .padding(start = 20.dp, top = 20.dp, end = 20.dp, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
             // Header
@@ -249,7 +249,7 @@ fun ProfileScreen(
                                 contentColor = GoldLight
                             ),
                             shape = RoundedCornerShape(10.dp),
-                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .defaultMinSize(minHeight = 48.dp)
@@ -441,7 +441,7 @@ fun ProfileScreen(
                         onClick = { gpsRequester.requestGps() },
                         border = BorderStroke(1.dp, EmeraldEarth.copy(alpha = 0.7f)),
                         shape = RoundedCornerShape(10.dp),
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .defaultMinSize(minHeight = 48.dp)
@@ -567,9 +567,9 @@ fun ProfileScreen(
                                 selectedHdEnvironment = autoHdResult.environment
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = GoldPrimary, contentColor = CosmicDarkBackground),
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                             modifier = Modifier
-                                .defaultMinSize(minHeight = 40.dp)
+                                .defaultMinSize(minHeight = 48.dp)
                                 .testTag("sync_hd_from_chart_button")
                         ) {
                             Icon(Icons.Filled.AutoAwesome, contentDescription = null, modifier = Modifier.size(14.dp))
@@ -723,7 +723,7 @@ fun ProfileScreen(
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = GoldPrimary, contentColor = CosmicDarkBackground),
                 shape = RoundedCornerShape(12.dp),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .defaultMinSize(minHeight = 50.dp)
@@ -795,10 +795,10 @@ fun ProfileScreen(
                         onClick = onOpenReviews,
                         colors = ButtonDefaults.buttonColors(containerColor = MysticViolet, contentColor = Color.White),
                         shape = RoundedCornerShape(10.dp),
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .defaultMinSize(minHeight = 46.dp)
+                            .defaultMinSize(minHeight = 48.dp)
                     ) {
                         Icon(Icons.Filled.RateReview, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(6.dp))
@@ -829,7 +829,7 @@ fun ProfileScreen(
                         fontSize = 12.sp
                     )
 
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         FilledTonalButton(
                             onClick = onOpenFriendCompatibility,
                             colors = ButtonDefaults.filledTonalButtonColors(
@@ -837,10 +837,10 @@ fun ProfileScreen(
                                 contentColor = RoseVenus
                             ),
                             shape = RoundedCornerShape(10.dp),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                             modifier = Modifier
                                 .weight(1f)
-                                .defaultMinSize(minHeight = 46.dp)
+                                .defaultMinSize(minHeight = 48.dp)
                                 .testTag("profile_crew_compatibility_button")
                         ) {
                             Icon(Icons.Filled.People, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -849,8 +849,7 @@ fun ProfileScreen(
                                 text = "Crew Match",
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                textAlign = TextAlign.Center
                             )
                         }
 
@@ -861,10 +860,10 @@ fun ProfileScreen(
                                 contentColor = GoldLight
                             ),
                             shape = RoundedCornerShape(10.dp),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                             modifier = Modifier
                                 .weight(1f)
-                                .defaultMinSize(minHeight = 46.dp)
+                                .defaultMinSize(minHeight = 48.dp)
                                 .testTag("profile_transit_dates_button")
                         ) {
                             Icon(Icons.Filled.NotificationsActive, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -873,8 +872,7 @@ fun ProfileScreen(
                                 text = "Transit Alerts",
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                textAlign = TextAlign.Center
                             )
                         }
                     }
@@ -884,7 +882,7 @@ fun ProfileScreen(
                         border = BorderStroke(1.dp, CosmicBorder),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = TextWhite),
                         shape = RoundedCornerShape(10.dp),
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .defaultMinSize(minHeight = 48.dp)
@@ -920,7 +918,7 @@ fun ProfileScreen(
                 border = BorderStroke(1.dp, GoldPrimary.copy(alpha = 0.55f)),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = GoldLight),
                 shape = RoundedCornerShape(12.dp),
-                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .defaultMinSize(minHeight = 48.dp)
@@ -940,7 +938,7 @@ fun ProfileScreen(
                 onClick = onSignOut,
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
                 shape = RoundedCornerShape(12.dp),
-                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .defaultMinSize(minHeight = 48.dp)

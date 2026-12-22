@@ -250,7 +250,7 @@ fun AuspiciousDatesSheet(
                     border = BorderStroke(1.dp, GoldPrimary.copy(alpha = 0.65f)),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = GoldLight),
                     shape = RoundedCornerShape(10.dp),
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .defaultMinSize(minHeight = 48.dp)
@@ -410,9 +410,10 @@ fun AuspiciousDatesSheet(
                                 contentColor = GoldLight
                             ),
                             shape = RoundedCornerShape(8.dp),
+                            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .defaultMinSize(minHeight = 44.dp)
+                                .defaultMinSize(minHeight = 48.dp)
                         ) {
                             Icon(Icons.Filled.Explore, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
@@ -484,7 +485,7 @@ fun AuspiciousDatesSheet(
                             border = BorderStroke(1.dp, GoldPrimary.copy(alpha = 0.5f)),
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = GoldLight),
                             shape = RoundedCornerShape(8.dp),
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .defaultMinSize(minHeight = 48.dp)
@@ -506,7 +507,10 @@ fun AuspiciousDatesSheet(
 
         TextButton(
             onClick = onDismiss,
-            modifier = Modifier.align(Alignment.CenterHorizontally)
+            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+            modifier = Modifier
+                .align(Alignment.CenterHorizontally)
+                .defaultMinSize(minHeight = 48.dp)
         ) {
             Text("Close Calendar", color = TextMuted)
         }

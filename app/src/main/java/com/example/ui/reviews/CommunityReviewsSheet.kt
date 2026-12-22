@@ -159,9 +159,9 @@ fun CommunityReviewsSheet(
                 onClick = { showWriteDialog = true },
                 colors = ButtonDefaults.buttonColors(containerColor = GoldPrimary, contentColor = CosmicDarkBackground),
                 shape = RoundedCornerShape(10.dp),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                 modifier = Modifier
-                    .defaultMinSize(minHeight = 40.dp)
+                    .defaultMinSize(minHeight = 48.dp)
                     .testTag("write_review_button")
             ) {
                 Icon(Icons.Filled.RateReview, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -187,7 +187,8 @@ fun CommunityReviewsSheet(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(160.dp),
+                    .defaultMinSize(minHeight = 140.dp)
+                    .padding(vertical = 24.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {

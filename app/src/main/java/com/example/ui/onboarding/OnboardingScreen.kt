@@ -183,7 +183,7 @@ fun OnboardingScreen(
                 .statusBarsPadding()
                 .navigationBarsPadding()
                 .imePadding()
-                .padding(horizontal = 20.dp, vertical = 16.dp)
+                .padding(start = 20.dp, top = 16.dp, end = 20.dp, bottom = 24.dp)
         ) {
             Column(
                 modifier = Modifier
@@ -210,9 +210,9 @@ fun OnboardingScreen(
                         if (canDismiss) {
                             TextButton(
                                 onClick = onDismiss,
-                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                                 modifier = Modifier
-                                    .defaultMinSize(minHeight = 44.dp)
+                                    .defaultMinSize(minHeight = 48.dp)
                                     .testTag("onboarding_close_button")
                             ) {
                                 Text("Close", color = TextMuted)
@@ -305,7 +305,7 @@ fun OnboardingScreen(
                 // Bottom Stepper Buttons
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     if (step > 0) {
@@ -314,9 +314,9 @@ fun OnboardingScreen(
                             border = BorderStroke(1.dp, CosmicBorder),
                             colors = ButtonDefaults.outlinedButtonColors(contentColor = TextWhite),
                             shape = RoundedCornerShape(12.dp),
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                             modifier = Modifier
-                                .weight(0.85f)
+                                .weight(1f)
                                 .defaultMinSize(minHeight = 48.dp)
                                 .testTag("onboarding_back_button")
                         ) {
@@ -325,8 +325,7 @@ fun OnboardingScreen(
                             Text(
                                 text = "Back",
                                 fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                                textAlign = TextAlign.Center
                             )
                         }
                     }
@@ -369,9 +368,9 @@ fun OnboardingScreen(
                             contentColor = CosmicDarkBackground
                         ),
                         shape = RoundedCornerShape(12.dp),
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                         modifier = Modifier
-                            .weight(1.45f)
+                            .weight(1.35f)
                             .defaultMinSize(minHeight = 50.dp)
                             .testTag(if (step < 3) "onboarding_next_button" else "onboarding_finish_button")
                     ) {
@@ -379,8 +378,7 @@ fun OnboardingScreen(
                             text = if (step < 3) "Next Step" else "Launch Map",
                             fontWeight = FontWeight.Bold,
                             fontSize = 15.sp,
-                            maxLines = 1,
-                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                            textAlign = TextAlign.Center
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Icon(
@@ -435,7 +433,7 @@ private fun OnboardingStepOnePrimer() {
                             .background(accent)
                     )
                     Spacer(modifier = Modifier.width(12.dp))
-                    Column {
+                    Column(modifier = Modifier.weight(1f)) {
                         Text("${info.first} — ${info.second}", color = accent, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(info.third, color = Color(0xFFE2E8F0), fontSize = 12.sp, lineHeight = 17.sp)
@@ -568,6 +566,7 @@ private fun OnboardingStepTwoCalibration(
             },
             border = BorderStroke(1.dp, EmeraldEarth.copy(alpha = 0.7f)),
             shape = RoundedCornerShape(10.dp),
+            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
             modifier = Modifier
                 .fillMaxWidth()
                 .defaultMinSize(minHeight = 48.dp)

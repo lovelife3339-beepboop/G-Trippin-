@@ -402,14 +402,14 @@ fun LocationMoodBoardSheet(
                 },
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = TextWhite),
                 shape = RoundedCornerShape(10.dp),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                 modifier = Modifier
                     .weight(1f)
                     .defaultMinSize(minHeight = 48.dp)
             ) {
                 Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("Refresh Vibe", fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("Refresh Vibe", fontSize = 13.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             }
 
             Button(
@@ -418,18 +418,18 @@ fun LocationMoodBoardSheet(
                 },
                 colors = ButtonDefaults.buttonColors(containerColor = MysticViolet, contentColor = Color.White),
                 shape = RoundedCornerShape(10.dp),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                 modifier = Modifier
                     .weight(1.3f)
                     .defaultMinSize(minHeight = 48.dp)
             ) {
                 Icon(Icons.Filled.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("AI Social Consult", fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("AI Social Consult", fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             }
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(24.dp))
     }
 }
 

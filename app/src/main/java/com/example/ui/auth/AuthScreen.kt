@@ -80,7 +80,7 @@ fun AuthScreen(
             )
             .statusBarsPadding()
             .navigationBarsPadding()
-            .padding(24.dp),
+            .padding(start = 20.dp, top = 20.dp, end = 20.dp, bottom = 24.dp),
         contentAlignment = Alignment.Center
     ) {
         Column(
@@ -90,6 +90,7 @@ fun AuthScreen(
                 .fillMaxWidth()
                 .widthIn(max = 520.dp)
                 .verticalScroll(rememberScrollState())
+                .padding(bottom = 12.dp)
         ) {
             // Celestial hero badge
             Box(
@@ -235,7 +236,7 @@ fun AuthScreen(
                             contentColor = CosmicDarkBackground
                         ),
                         shape = RoundedCornerShape(12.dp),
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .defaultMinSize(minHeight = 52.dp)
@@ -265,7 +266,7 @@ fun AuthScreen(
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
 
                     OutlinedButton(
                         onClick = onSkipSignIn,
@@ -275,7 +276,7 @@ fun AuthScreen(
                         ),
                         border = BorderStroke(1.dp, GoldPrimary.copy(alpha = 0.45f)),
                         shape = RoundedCornerShape(12.dp),
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .defaultMinSize(minHeight = 48.dp)
@@ -303,6 +304,7 @@ fun AuthScreen(
             // Account Help Toggle
             TextButton(
                 onClick = { showAuthTroubleshoot = !showAuthTroubleshoot },
+                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                 modifier = Modifier
                     .defaultMinSize(minHeight = 48.dp)
                     .testTag("auth_troubleshoot_button")

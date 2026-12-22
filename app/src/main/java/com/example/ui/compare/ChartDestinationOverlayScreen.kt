@@ -506,7 +506,7 @@ fun ChartDestinationOverlayScreen(
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = GoldLight),
                     border = BorderStroke(1.dp, GoldPrimary.copy(alpha = 0.6f)),
                     shape = RoundedCornerShape(12.dp),
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                     modifier = Modifier
                         .weight(1f)
                         .defaultMinSize(minHeight = 48.dp)
@@ -514,7 +514,7 @@ fun ChartDestinationOverlayScreen(
                 ) {
                     Icon(Icons.Filled.BookmarkAdd, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Save Destination", fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("Save Destination", fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                 }
 
                 Button(
@@ -523,7 +523,7 @@ fun ChartDestinationOverlayScreen(
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = GoldPrimary, contentColor = CosmicDarkBackground),
                     shape = RoundedCornerShape(12.dp),
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                     modifier = Modifier
                         .weight(1.2f)
                         .defaultMinSize(minHeight = 48.dp)
@@ -531,7 +531,7 @@ fun ChartDestinationOverlayScreen(
                 ) {
                     Icon(Icons.Filled.FlightTakeoff, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Transport on Map", fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text("Transport on Map", fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                 }
             }
 
@@ -719,7 +719,7 @@ fun ChartDestinationOverlayScreen(
                             showCityPickerSheet = false
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = GoldPrimary, contentColor = CosmicDarkBackground),
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
                         modifier = Modifier
                             .fillMaxWidth()
                             .defaultMinSize(minHeight = 48.dp)
@@ -875,8 +875,8 @@ private fun DestinationHeaderCard(
                 Spacer(modifier = Modifier.width(8.dp))
                 TextButton(
                     onClick = onChangeDestinationClick,
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                    modifier = Modifier.defaultMinSize(minHeight = 40.dp)
+                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
+                    modifier = Modifier.defaultMinSize(minHeight = 48.dp)
                 ) {
                     Text("Change", color = GoldLight, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
